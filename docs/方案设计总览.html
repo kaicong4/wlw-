@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选题论证与总体设计 · 四层联动门禁系统</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1a202c; --sub:#4a5568; --muted:#718096;
+    --line:#e2e8f0; --l1:#2b6cb0; --l2:#0f8b8d; --l3:#6b46c1; --l4:#c05621;
+    --l1bg:#ebf3fc; --l2bg:#e6f5f4; --l3bg:#f1ecfb; --l4bg:#fdf0e4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px;background:var(--bg);color:var(--ink);
+       font-family:"Microsoft YaHei","PingFang SC",SimHei,sans-serif;line-height:1.65}
+  .wrap{max-width:1280px;margin:0 auto}
+  header{background:var(--card);border:1px solid var(--line);border-radius:14px;
+         padding:22px 28px;margin-bottom:20px}
+  h1{margin:0 0 6px;font-size:23px}
+  .sub{color:var(--muted);font-size:13px}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .chip{font-size:12.5px;padding:5px 12px;border-radius:20px;border:1px solid var(--line);background:#f7fafc;color:var(--sub)}
+  .chip b{color:var(--ink)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;
+          padding:22px 28px;margin-bottom:20px}
+  h2{font-size:17px;margin:0 0 4px;padding-left:12px;border-left:4px solid var(--l1)}
+  .hint{color:var(--muted);font-size:12.5px;margin:0 0 16px}
+  .figure{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbfcfe}
+  .figure img{display:block;width:100%;height:auto}
+  figcaption{font-size:12px;color:var(--sub);padding:10px 14px;border-top:1px solid var(--line);background:#f7fafc}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:#f7fafc;color:var(--sub);font-weight:600;white-space:nowrap}
+  tbody tr:nth-child(even){background:#fcfdff}
+  td.id{font-weight:700;color:var(--l1);white-space:nowrap}
+  td.mod{font-weight:600;white-space:nowrap}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:5px;font-weight:600}
+  .t1{background:var(--l1bg);color:var(--l1)} .t2{background:var(--l2bg);color:var(--l2)}
+  .t3{background:var(--l3bg);color:var(--l3)} .t4{background:var(--l4bg);color:var(--l4)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .box{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fcfdff}
+  .box h3{margin:0 0 8px;font-size:14px}
+  .box p{margin:0;font-size:12.5px;color:var(--sub)}
+  .flow{counter-reset:s;list-style:none;padding:0;margin:0}
+  .flow li{position:relative;padding:10px 12px 10px 46px;border:1px solid var(--line);
+           border-radius:9px;margin-bottom:10px;font-size:13px;background:#fcfdff}
+  .flow li::before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:11px;
+    width:22px;height:22px;border-radius:50%;background:var(--l1);color:#fff;
+    font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .flow li b{color:var(--ink)}
+  .env td:first-child{width:190px;font-weight:600;color:var(--sub);background:#fcfdff}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:6px 0 20px}
+  @media print{body{background:#fff;padding:0}section,header{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>选题论证与总体设计 · 四层联动门禁系统</h1>
+  <div class="sub">《物联网信息安全技术》课程设计 · 选题 1：基于四层联动的物联网安全门禁系统设计与实现（L1→L2→L3→L4 全层联动）</div>
+  <div class="meta">
+    <span class="chip">院校 <b>合肥职业技术学院 · 信息工程与传媒学院</b></span>
+    <span class="chip">班级 <b>25 物联网工程本科班</b></span>
+    <span class="chip">指导教师 <b>梁胜</b></span>
+    <span class="chip">覆盖知识域 <b>①④⑦⑧⑩（跨 4 层）</b></span>
+    <span class="chip">硬产出 <b>选题论证单 ＋ 拓扑草图</b></span>
+  </div>
+</header>
+
+<section>
+  <h2>一、选题论证要点</h2>
+  <p class="hint">回答两件事：要解决什么真实问题、凭什么做得完。</p>
+  <div class="grid">
+    <div class="box"><h3>真实威胁现状</h3><p>传统门禁"单点认证、层层割裂"：卡片 UID 可被克隆与重放、链路明文可窃听篡改、后端无完整性校验、静态信任无法识别渐进试探、缺 RBAC 导致越权闯入。</p></div>
+    <div class="box"><h3>核心思路</h3><p>让上一层数据成为下一层输入证据：L1 认证结果入 L2 载荷，L2 的 MAC 由 L3 复核，L3 信任值决定 L4 放行，L4 决策回写 L3，形成闭环联动。</p></div>
+    <div class="box"><h3>可行性</h3><p>纯软件仿真读卡器与电磁锁；仅用 Python 标准库（ssl / hashlib / hmac / socket），零第三方依赖，PyCharm 直接运行；范围可控、四个半天可闭环。</p></div>
+    <div class="box"><h3>难度增量</h3><p>自行实现挑战-应答协议、nonce 防重放窗口、Beta 分布动态信任模型、多因素 RBAC 决策链，非调包演示，核心处均有注释。</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>二、网络拓扑图（图 3-1）＋ 图下说明</h2>
+  <p class="hint">四条泳道对应四层，主数据流 ①→②→③ 贯穿全层，红色虚线 ④ 为 L4→L3 信任反馈闭环；各层横条标注威胁与防御机制。</p>
+  <figure class="figure">
+    <img src="图3-1_网络拓扑图.png" alt="图 3-1 四层联动物联网安全门禁系统网络拓扑图">
+    <figcaption><b>图 3-1　四层联动物联网安全门禁系统网络拓扑图</b>　主数据流：L1 采集认证 → L2 经 mTLS 以 MQTT 报文密文上送 → L3 校验完整性并计算动态信任值 → L4 依据证书身份、RBAC 策略与信任阈值做出 OPEN/DENY 决策并驱动电磁锁；右侧红色虚线④为决策结果回写信任模型的闭环反馈。全部通信仅在 127.0.0.1:8883 本机回环授权环境内完成。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>三、功能模块表（模块／功能／实现要点）</h2>
+  <p class="hint">与程序源文件一一对应；第 4 章按 M1→M9 分节展开，附录 A 可直接引用本表。</p>
+  <table>
+    <thead><tr><th>序号</th><th>模块名称</th><th>功能</th><th>实现要点</th><th>所属层 / 源文件</th></tr></thead>
+    <tbody>
+      <tr><td class="id">M1</td><td class="mod">RFID 采集仿真模块</td><td>模拟读卡器读取 UID 与空中接口原始数据</td><td>十六进制 UID 转曼彻斯特编码（0→01，1→10），生成采集时间戳</td><td><span class="tag t1">L1</span> l1_perception.py</td></tr>
+      <tr><td class="id">M2</td><td class="mod">挑战-应答认证与防重放模块</td><td>判断卡片是否合法、是否为重放报文</td><td>HMAC-SHA256(seed, nonce) 复算比对；nonce 缓存 + 5 s 窗口；注销卡状态检查</td><td><span class="tag t1">L1</span> l1_perception.py</td></tr>
+      <tr><td class="id">M3</td><td class="mod">TLS 双向认证通道模块</td><td>建立加密链路并互验身份</td><td>CA 签发 server/client 证书；服务端 CERT_REQUIRED；客户端校验主机名；4 字节长度前缀解决粘包</td><td><span class="tag t2">L2</span> l2_transport.py</td></tr>
+      <tr><td class="id">M4</td><td class="mod">MQTT 封装与消息认证模块</td><td>把 L1 事件封装成上送报文</td><td>topic=iot/door/{device}/access、qos=1、JSON 载荷；附加 HMAC-SHA256 MAC</td><td><span class="tag t2">L2</span> l2_transport.py</td></tr>
+      <tr><td class="id">M5</td><td class="mod">摘要与完整性校验模块</td><td>检测载荷是否被中间人篡改</td><td>SHA-256 载荷指纹；常量时间比对重算 MAC；异常直接置 HIGH 风险</td><td><span class="tag t3">L3</span> l3_analysis.py</td></tr>
+      <tr><td class="id">M6</td><td class="mod">动态信任计算模块</td><td>量化持卡人可信度并划分风险</td><td>Beta(α,β) 期望；成功 +1.0 / 失败 +3.0 / 衰减 0.98；LOW/MEDIUM/HIGH 三档</td><td><span class="tag t3">L3</span> l3_analysis.py</td></tr>
+      <tr><td class="id">M7</td><td class="mod">PKI 身份与 RBAC 决策模块</td><td>做出最终开门/拒绝决策</td><td>证书 CN 白名单；角色→门→时段→最小信任值；多因素按序否决并给出理由</td><td><span class="tag t4">L4</span> l4_decision.py</td></tr>
+      <tr><td class="id">M8</td><td class="mod">联动主控与审计日志模块</td><td>串联四层、留存可核对证据</td><td>swipe() 一次调用贯通四层；逐层证据写入 access_log.jsonl</td><td><span class="tag t1">联动</span> main.py</td></tr>
+      <tr><td class="id">M9</td><td class="mod">自动化测试与取证模块</td><td>验证功能与链路安全性</td><td>8 用例断言脚本；TLS 版本/套件/无证书拒绝取证脚本</td><td><span class="tag t2">测试</span> tests/</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>四、四层联动处理流程</h2>
+  <p class="hint">关键在于：任何一层都可独立终止放行，下层判定使用上层传递下来的证据，而非重新假设。</p>
+  <ol class="flow">
+    <li><b>L1 采集与认证</b>：下发随机 nonce → 卡片 HMAC 应答 → 复算比对 + 防重放 + 卡片状态检查 → 输出 CardEvent。</li>
+    <li><b>L2 封装与加密传输</b>：JSON 载荷 + HMAC-SHA256 MAC → MQTT PUBLISH 报文 → 经 TLS 1.3 双向认证通道密文发送；服务端提取客户端证书 CN。</li>
+    <li><b>L3 分析与信任计算</b>：重算 MAC 比对，不一致判篡改并重罚；一致则以 l1_auth_ok 更新 Beta 参数并施加时间衰减，输出信任值与风险等级。</li>
+    <li><b>L4 授权决策</b>：按序否决 ①完整性 ②证书 CN ③L1 认证 ④RBAC 角色/门/时段 ⑤信任阈值；任一不过即 DENY，全通过才 OPEN。</li>
+    <li><b>闭环反馈与留痕</b>：决策结果回写 L3 信任引擎；四层逐层证据以一行 JSON 写入审计日志。</li>
+  </ol>
+</section>
+
+<section>
+  <h2>五、开发与运行环境</h2>
+  <table class="env">
+    <tr><td>操作系统</td><td>Windows 11（win32）</td></tr>
+    <tr><td>语言 / 版本</td><td>Python 3.13.14（要求 3.8+）</td></tr>
+    <tr><td>开发工具</td><td>PyCharm，直接打开项目运行 main.py</td></tr>
+    <tr><td>核心依赖</td><td>仅 Python 标准库：ssl / socket / hashlib / hmac / json / threading / dataclasses / uuid；<b>零第三方依赖</b></td></tr>
+    <tr><td>证书工具</td><td>OpenSSL 3.5.7（仅用于生成自签名 CA 与服务端/客户端证书，证书已随项目提供）</td></tr>
+    <tr><td>网络环境</td><td>本机回环 127.0.0.1:8883，不访问外网，符合"仅限授权实验环境"要求</td></tr>
+    <tr><td>实测链路参数</td><td>TLSv1.3 / TLS_AES_256_GCM_SHA384 / 256 bit / mTLS 双向证书校验通过 / 无证书客户端被拒绝</td></tr>
+  </table>
+</section>
+
+<footer>本页为第 2、3 章写作素材的可视化总览 · 生成于 2026-11-30 · 配套文件：选题论证单与总体设计方案.md、图3-1_网络拓扑图.png / .svg</footer>
+</div>
+</body>
+</html>

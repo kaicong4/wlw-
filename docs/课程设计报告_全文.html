@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>基于四层联动的物联网安全门禁系统设计与实现</title>
+<style>
+@page { @bottom-center { content: counter(page); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+:root {
+  --ff-body: "SimSun", "宋体", serif;
+  --ff-heading: "SimHei", "黑体", sans-serif;
+  --ff-mono: "Consolas", "Courier New", monospace;
+  --fs-cover-title: 26pt;
+  --fs-cover-sub: 15pt;
+  --fs-cover-meta: 12pt;
+  --fs-h1: 16pt;
+  --fs-h2: 14pt;
+  --fs-h3: 12.5pt;
+  --fs-body: 12pt;
+  --fs-table: 10.5pt;
+  --fs-caption: 10.5pt;
+  --fs-code: 10pt;
+  --fs-small: 10.5pt;
+  --lh-body: 1.65;
+  --lh-code: 1.35;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --color-text: #1A1A1A;
+  --color-muted: #4A5568;
+  --color-primary: #1F4E79;
+  --color-border: #9AA5B1;
+  --color-th-bg: #E8EEF5;
+  --color-code-bg: #F4F6F8;
+  --color-callout-bg: #EEF4FB;
+  --spacing-paragraph: 0.6em;
+  --spacing-section: 1.4em;
+  --spacing-block: 0.8em;
+  --indent-body: 2em;
+  --cell-pad: 5px;
+  --border-w: 1px;
+  --page-content-width: 16cm;
+}
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto;
+  margin-right: auto;
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text);
+}
+p {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  text-indent: var(--indent-body);
+  text-align: justify;
+  line-height: var(--lh-body);
+  margin-bottom: var(--spacing-paragraph);
+}
+h1 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: left;
+  text-indent: 0;
+  margin-top: var(--spacing-section);
+  margin-bottom: var(--spacing-block);
+}
+h2 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: left;
+  text-indent: 0;
+  margin-top: var(--spacing-section);
+  margin-bottom: var(--spacing-block);
+}
+h3 {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+  text-align: left;
+  text-indent: 0;
+  margin-top: var(--spacing-block);
+  margin-bottom: var(--spacing-paragraph);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: var(--spacing-block);
+  margin-bottom: var(--spacing-block);
+}
+caption {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+  text-align: center;
+  text-indent: 0;
+  margin-bottom: var(--spacing-paragraph);
+}
+th {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-table);
+  font-weight: var(--fw-bold);
+  color: var(--color-text);
+  background-color: var(--color-th-bg);
+  border: var(--border-w) solid var(--color-border);
+  padding: var(--cell-pad);
+  text-align: center;
+  text-indent: 0;
+  line-height: var(--lh-code);
+}
+td {
+  font-family: var(--ff-body);
+  font-size: var(--fs-table);
+  color: var(--color-text);
+  border: var(--border-w) solid var(--color-border);
+  padding: var(--cell-pad);
+  text-align: left;
+  text-indent: 0;
+  line-height: var(--lh-code);
+  vertical-align: top;
+}
+.cover-title {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-title);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: center;
+  text-indent: 0;
+  margin-top: var(--spacing-section);
+  margin-bottom: var(--spacing-section);
+}
+.cover-sub {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-cover-sub);
+  color: var(--color-primary);
+  text-align: center;
+  text-indent: 0;
+  margin-bottom: var(--spacing-section);
+}
+.cover-course {
+  font-family: var(--ff-body);
+  font-size: var(--fs-cover-meta);
+  color: var(--color-muted);
+  text-align: center;
+  text-indent: 0;
+  margin-bottom: var(--spacing-section);
+}
+.cover-meta td {
+  font-size: var(--fs-cover-meta);
+  text-align: center;
+}
+.cover-date {
+  font-family: var(--ff-body);
+  font-size: var(--fs-cover-meta);
+  color: var(--color-muted);
+  text-align: center;
+  text-indent: 0;
+  margin-top: var(--spacing-section);
+}
+.toc-title {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-bold);
+  color: var(--color-primary);
+  text-align: center;
+  text-indent: 0;
+  margin-bottom: var(--spacing-section);
+}
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; }
+.toc-list li {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-indent: 0;
+  margin-bottom: var(--spacing-paragraph);
+}
+.toc-list ol { margin-left: var(--spacing-section); }
+.toc-list a { color: var(--color-text); }
+.fig-img { text-align: center; text-indent: 0; margin-bottom: var(--spacing-paragraph); }
+.fig-cap {
+  font-family: var(--ff-body);
+  font-size: var(--fs-caption);
+  color: var(--color-muted);
+  text-align: center;
+  text-indent: 0;
+  line-height: var(--lh-code);
+  margin-bottom: var(--spacing-section);
+}
+.fig-note {
+  font-family: var(--ff-body);
+  font-size: var(--fs-caption);
+  color: var(--color-muted);
+  text-align: justify;
+  text-indent: var(--indent-body);
+  line-height: var(--lh-code);
+  margin-bottom: var(--spacing-section);
+}
+.code-block {
+  font-family: var(--ff-mono);
+  font-size: var(--fs-code);
+  color: var(--color-text);
+  background-color: var(--color-code-bg);
+  border: var(--border-w) solid var(--color-border);
+  padding: var(--spacing-block);
+  text-indent: 0;
+  text-align: left;
+  line-height: var(--lh-code);
+  white-space: pre-wrap;
+  margin-bottom: var(--spacing-block);
+}
+.abstract-text {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  text-indent: var(--indent-body);
+  text-align: justify;
+  line-height: var(--lh-body);
+  margin-bottom: var(--spacing-paragraph);
+}
+.keywords {
+  font-family: var(--ff-heading);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-bold);
+  text-indent: 0;
+  text-align: justify;
+  line-height: var(--lh-body);
+  margin-bottom: var(--spacing-section);
+}
+.ref-item {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  text-indent: 0;
+  text-align: justify;
+  line-height: var(--lh-body);
+  margin-bottom: var(--spacing-paragraph);
+}
+.callout {
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  text-indent: 0;
+  text-align: justify;
+  line-height: var(--lh-body);
+  border-left: var(--border-w) solid var(--color-primary);
+  background-color: var(--color-callout-bg);
+  padding: var(--spacing-block);
+  margin-bottom: var(--spacing-block);
+}
+.plain { text-indent: 0; }
+</style>
+</head>
+<body>
+
+<section role="cover">
+  <p class="cover-course">《物联网信息安全技术》课程设计报告</p>
+  <p class="cover-title">基于四层联动的物联网安全门禁系统设计与实现</p>
+  <p class="cover-sub">L1 感知接入 → L2 数据传输 → L3 数据分析 → L4 应用决策　全层联动</p>
+  <table class="cover-meta">
+    <tbody>
+      <tr><td>学　　院</td><td>信息工程与传媒学院</td></tr>
+      <tr><td>专业班级</td><td>25 物联网工程本科班</td></tr>
+      <tr><td>姓　　名</td><td>________________</td></tr>
+      <tr><td>学　　号</td><td>________________</td></tr>
+      <tr><td>指导教师</td><td>梁　胜</td></tr>
+      <tr><td>选题编号</td><td>参考选题第 1 题</td></tr>
+    </tbody>
+  </table>
+  <p class="cover-date">2026 年 11 月 30 日</p>
+  <p class="cover-course">（封面中的姓名、学号请按本人实际情况填写）</p>
+</section>
+
+<section role="cover">
+  <nav class="doc-toc" aria-label="文档目录">
+    <p class="toc-title">目　录</p>
+    <ol class="toc-list">
+      <li><a href="#section-0">摘　要</a></li>
+      <li><a href="#section-1">第 1 章　绪论</a>
+        <ol>
+          <li><a href="#section-1-1">1.1　选题背景与意义</a></li>
+          <li><a href="#section-1-2">1.2　传统门禁系统的安全缺陷分析</a></li>
+          <li><a href="#section-1-3">1.3　设计目标与要完成的内容</a></li>
+          <li><a href="#section-1-4">1.4　报告结构安排</a></li>
+        </ol>
+      </li>
+      <li><a href="#section-2">第 2 章　相关知识与技术基础</a>
+        <ol>
+          <li><a href="#section-2-1">2.1　四层体系结构与课程知识域映射</a></li>
+          <li><a href="#section-2-2">2.2　RFID 逻辑安全、挑战-应答与防重放</a></li>
+          <li><a href="#section-2-3">2.3　TLS 1.3 双向认证与 MQTT 报文</a></li>
+          <li><a href="#section-2-4">2.4　密码学摘要与消息认证码</a></li>
+          <li><a href="#section-2-5">2.5　动态信任计算与 RBAC 访问控制</a></li>
+          <li><a href="#section-2-6">2.6　知识点与实现映射表</a></li>
+        </ol>
+      </li>
+      <li><a href="#section-3">第 3 章　系统总体设计</a>
+        <ol>
+          <li><a href="#section-3-1">3.1　设计目标与系统边界</a></li>
+          <li><a href="#section-3-2">3.2　网络拓扑设计</a></li>
+          <li><a href="#section-3-3">3.3　功能模块划分</a></li>
+          <li><a href="#section-3-4">3.4　四层联动处理流程</a></li>
+          <li><a href="#section-3-5">3.5　层间统一数据结构设计</a></li>
+          <li><a href="#section-3-6">3.6　开发与运行环境</a></li>
+        </ol>
+      </li>
+      <li><a href="#section-4">第 4 章　系统功能实现</a>
+        <ol>
+          <li><a href="#section-4-1">4.1　工程组织与公共模块实现</a></li>
+          <li><a href="#section-4-2">4.2　L1 感知接入层实现</a>
+            <ol>
+              <li><a href="#section-4-2-1">4.2.1　采集与曼彻斯特编码（M1）</a></li>
+              <li><a href="#section-4-2-2">4.2.2　挑战-应答认证（M2）</a></li>
+              <li><a href="#section-4-2-3">4.2.3　nonce 防重放窗口</a></li>
+            </ol>
+          </li>
+          <li><a href="#section-4-3">4.3　L2 数据传输层实现</a>
+            <ol>
+              <li><a href="#section-4-3-1">4.3.1　双向认证上下文（M3）</a></li>
+              <li><a href="#section-4-3-2">4.3.2　长度前缀分帧与服务端并发</a></li>
+              <li><a href="#section-4-3-3">4.3.3　MQTT 报文封装与 MAC（M4）</a></li>
+            </ol>
+          </li>
+          <li><a href="#section-4-4">4.4　L3 数据分析层实现</a>
+            <ol>
+              <li><a href="#section-4-4-1">4.4.1　摘要与常量时间完整性校验（M5）</a></li>
+              <li><a href="#section-4-4-2">4.4.2　Beta 分布动态信任引擎（M6）</a></li>
+            </ol>
+          </li>
+          <li><a href="#section-4-5">4.5　L4 应用决策层实现</a></li>
+          <li><a href="#section-4-6">4.6　全层联动主控、闭环反馈与审计日志</a></li>
+          <li><a href="#section-4-7">4.7　测试与取证脚本实现（M9）</a></li>
+          <li><a href="#section-4-8">4.8　本章小结</a></li>
+        </ol>
+      </li>
+      <li><a href="#section-5">第 5 章　系统测试与结果分析</a>
+        <ol>
+          <li><a href="#section-5-1">5.1　测试环境、方法与链路取证</a></li>
+          <li><a href="#section-5-2">5.2　测试用例设计与执行结果</a></li>
+          <li><a href="#section-5-3">5.3　典型场景的四层联动运行验证</a></li>
+          <li><a href="#section-5-4">5.4　审计日志证据分析</a></li>
+          <li><a href="#section-5-5">5.5　安全性分析</a></li>
+          <li><a href="#section-5-6">5.6　结果讨论与系统局限性</a></li>
+          <li><a href="#section-5-7">5.7　本章小结</a></li>
+        </ol>
+      </li>
+      <li><a href="#section-6">第 6 章　总结与展望</a>
+        <ol>
+          <li><a href="#section-6-1">6.1　工作总结</a></li>
+          <li><a href="#section-6-2">6.2　不足与改进方向</a></li>
+        </ol>
+      </li>
+      <li><a href="#section-7">参考文献</a></li>
+      <li><a href="#section-8">附录 A　源文件清单与运行说明</a></li>
+      <li><a href="#section-9">附录 B　数据字典、过程性文件与合规声明</a></li>
+      <li><a href="#section-10">附录 C　核心代码节选与索引</a></li>
+      <li><a href="#section-11">附录 D　图表索引</a></li>
+    </ol>
+  </nav>
+</section>
+
+<section role="body" data-page-restart="1">
+
+<h1 id="section-0">摘　要</h1>
+<p class="abstract abstract-text">门禁系统是物联网感知层最典型的落地形态，但传统方案普遍存在"单点认证、层层割裂"的问题：读卡器只比对卡号白名单，上行链路缺乏机密性与完整性保护，后端既不评估持卡人历史行为，也不做基于角色与时段的细粒度授权。一旦卡片被克隆、报文被重放或中间人篡改，系统往往无法察觉，事后亦缺乏可追溯依据。针对上述问题，本文设计并实现了一套基于四层联动的物联网安全门禁系统，把 L1 感知接入、L2 数据传输、L3 数据分析、L4 应用决策串成一条证据链：L1 以 HMAC-SHA256 挑战-应答与一次性 nonce 完成卡片认证与防重放；L2 用 Python 标准库 <em>ssl</em> 建立真实 TLS 双向认证通道，在其上封装 MQTT PUBLISH 主题报文并附加消息认证码；L3 通过 SHA-256 摘要与常量时间 HMAC 比对识别篡改，并以 Beta 分布动态信任模型量化持卡人可信度；L4 校验证书身份后按 RBAC 策略与信任阈值做多因素授权决策，最终驱动门锁并写入逐层审计日志。</p>
+<p class="abstract-text">系统全部使用 Python 标准库实现，零第三方依赖，可在 PyCharm 中直接运行。实测结果表明：链路协商为 TLSv1.3 / TLS_AES_256_GCM_SHA384 / 256 bit，双向证书校验通过且无证书客户端被 <em>TLSV13_ALERT_CERTIFICATE_REQUIRED</em> 明确拒绝；8 个自动化测试用例（含合法放行、越权、重放、篡改、注销卡、伪造卡等）全部通过，决策结果与预期完全一致。本设计的主要价值在于让上一层的数据成为下一层的输入证据，任意一层均可独立否决放行，从而形成真正的 L1→L2→L3→L4 全层联动闭环。</p>
+<p class="keywords">关键词：物联网信息安全；门禁系统；四层联动；TLS 双向认证；消息认证码；动态信任；RBAC 访问控制</p>
+<p class="abstract-text"><strong>Abstract:</strong> This report designs and implements a four-layer collaborative IoT access control system. Layer 1 performs RFID challenge-response authentication with one-time nonce anti-replay; Layer 2 builds a mutual-authenticated TLS channel and encapsulates MQTT PUBLISH messages with HMAC-SHA256; Layer 3 verifies integrity by SHA-256 digest and constant-time MAC comparison, and evaluates a Beta-distribution dynamic trust model.</p>
+<p class="abstract-text">Layer 4 enforces PKI identity, RBAC policy and trust threshold before issuing an OPEN/DENY decision. Implemented purely with the Python standard library, the prototype negotiates TLSv1.3 with TLS_AES_256_GCM_SHA384, rejects clients without certificates, and passes all eight test cases. The key contribution is that each layer consumes the previous layer's output as evidence, so any single layer can independently veto an access request.</p>
+
+<h1 id="section-1">第 1 章　绪论</h1>
+
+<h2 id="section-1-1">1.1　选题背景与意义</h2>
+<p>门禁系统广泛部署于校园宿舍、实验楼、数据中心与办公园区，是物联网"感知—传输—处理—应用"四层体系中最贴近物理世界的一环。随着 Mifare Classic 等高频卡片 UID 可被低成本复制、无线链路可被嗅探、上位机系统日益联网，门禁已从单纯的机电控制设备演变为需要完整信息安全防护的物联网终端。然而在实际部署中，大量门禁仍停留在"刷卡—比白名单—开电磁锁"的单点认证模式，四层之间彼此割裂：感知层只判断卡号是否在册，传输层以明文或弱加密上送，分析层不校验报文完整性，决策层也不区分角色、时段与历史行为。</p>
+<p>本课程设计选题为教师发布的参考选题第 1 题——"基于四层联动的物联网安全门禁系统设计与实现（L1→L2→L3→L4 全层联动）"。其命题价值在于：它要求把课程中分散在各层的知识域组合起来，形成有数据或控制互动的完整链路，而不是四个互不相关的演示模块。本设计覆盖课程四层十个知识域中的 5 个：L1 的①RFID 物理/逻辑安全机制与认证协议、L2 的④网络安全通信协议（MQTT over TLS）、L3 的⑦密码学与消息摘要及⑧信任管理与动态信任计算、L4 的⑩身份认证与访问控制（含 PKI）。</p>
+<p>做这个题目的现实意义可以归纳为三点。第一，安全机制必须成链：只加固某一层，攻击者会绕到最薄弱的一层，因此"任意一层可独立否决"的纵深防御思路比单点加固更有效。第二，安全结论必须可追溯：一次放行或拒绝应当能回答"依据来自哪一层"，这既是审计要求，也是答辩与事故复盘的依据。第三，安全状态必须可演化：一张曾经合法但反复异常尝试的卡不应永久可信，需要动态信任机制把历史行为反馈到后续授权决策中。</p>
+
+<h2 id="section-1-2">1.2　传统门禁系统的安全缺陷分析</h2>
+<p>为明确设计目标，先对传统单点认证门禁的攻击面做逐层梳理。表 1-1 按四层列出典型威胁、成因与可能后果，后文第 2 章的技术选型与第 5 章的测试用例均围绕这张表展开。</p>
+<table>
+  <caption>表 1-1　传统门禁系统的四层威胁与后果</caption>
+  <thead>
+    <tr><th>层次</th><th>典型威胁</th><th>成因</th><th>可能后果</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>L1 感知接入</td><td>克隆卡、录放重放</td><td>只比对 UID；无挑战-应答；无一次性随机数</td><td>复制卡片或回放一次合法交互即可冒充通行</td></tr>
+    <tr><td>L2 数据传输</td><td>窃听、中间人篡改</td><td>明文 TCP 或弱 TLS；无消息认证码</td><td>刷卡记录泄露；UID 或放行标志被替换而后端无感知</td></tr>
+    <tr><td>L3 数据分析</td><td>静态信任缺失</td><td>"卡号合法"等价于"永久可信"；无失败计数与时间衰减</td><td>无法识别渐进式试探与异常累积</td></tr>
+    <tr><td>L4 应用决策</td><td>越权访问、审计缺失</td><td>无 RBAC 与时段约束；决策依据不落盘</td><td>学生可刷机房、访客可深夜进入；事后无法追责</td></tr>
+  </tbody>
+</table>
+<p>由表 1-1 可见，这四类威胁恰好分别落在四层上，且彼此有关联：即使 L1 做了认证，若 L2 链路可被篡改，攻击者仍可把认证结果改写；即使链路加密，若 L4 不区分角色与时段，合法卡片依然能越权。因此本设计不把四层当作四个并列模块，而是让上层输出成为下层输入证据，形成联动。</p>
+
+<h2 id="section-1-3">1.3　设计目标与要完成的内容</h2>
+<p>系统的输入是一次刷卡事件（卡片 UID、目标门编号），输出是门禁控制决策（OPEN 或 DENY）以及可追溯的逐层判定理由；在放行或拒绝的同时更新该卡的信任状态并写入审计日志。总目标是：任意一层发现异常都能终止放行，且各层判定依据互相传递，实现 L1→L2→L3→L4 全层联动。对照选题勾选表，本设计要完成的内容逐条列出如下。</p>
+<p class="plain">（1）<strong>L1 感知接入层</strong>：实现 RFID 卡片采集仿真（UID、曼彻斯特编码）、基于 HMAC-SHA256 的挑战-应答逻辑认证、一次性 nonce 与时间窗口的防重放检测，能够识别克隆卡、注销卡与重放报文。</p>
+<p class="plain">（2）<strong>L2 数据传输层</strong>：用标准库 <em>ssl</em> 建立 TLS 双向认证加密通道（CA 签发服务端/客户端证书），在其上封装 MQTT PUBLISH 主题报文（topic / qos / payload），并为载荷附加 HMAC-SHA256 消息认证码。</p>
+<p class="plain">（3）<strong>L3 数据分析层</strong>：对上送载荷计算 SHA-256 摘要，重算并比对 MAC 以识别篡改；用 Beta 分布实现动态信任计算（成功加 α、失败加 β、惩罚权重大于奖励、每轮施加衰减因子），输出 LOW / MEDIUM / HIGH 风险等级。</p>
+<p class="plain">（4）<strong>L4 应用决策层</strong>：校验客户端证书 CN（PKI 身份），按 RBAC 策略表判定角色—门—时段权限，并结合 L3 信任阈值做出 OPEN / DENY 决策，输出可追溯理由并写入审计日志。</p>
+<p class="plain">（5）<strong>全层联动闭环</strong>：把四层串成一条可运行链路，使一次异常访问降低该卡后续可信度，实现"历史行为影响后续授权"。</p>
+<p class="plain">（6）<strong>测试与过程性材料</strong>：设计不少于 8 个测试用例（含重放、篡改、越权、注销卡等异常输入），留存审计日志、测试报告、TLS 通道取证数据与实测运行截图。</p>
+
+<h2 id="section-1-4">1.4　报告结构安排</h2>
+<p>全文共 6 章并附 4 个附录。第 1 章交代选题背景、威胁分析与任务边界；第 2 章只写与本实现直接相关的协议字段、密码体制与漏洞原理，并给出知识点—实现映射表；第 3 章给出网络拓扑图、模块划分表、联动流程、数据结构与环境清单；第 4 章按模块编号 M1～M9 逐层说明实现细节并附关键代码；第 5 章给出测试环境、8 个用例与实测截图的一一对应关系、逐层运行验证及安全性分析；第 6 章总结工作并讨论不足与改进方向。附录 A 为源文件清单与运行说明，附录 B 为数据字典、过程性文件与合规声明，附录 C 为核心代码节选与索引，附录 D 为图表索引，便于答辩时快速核对。</p>
+
+<h1 id="section-2">第 2 章　相关知识与技术基础</h1>
+
+<h2 id="section-2-1">2.1　四层体系结构与课程知识域映射</h2>
+<p>物联网经典四层体系为感知层、传输层、处理层与应用层。本设计把门禁系统映射到 L1～L4，并明确各层之间的数据或控制互动，这是"联动"与"四个并列模块"的根本区别：</p>
+<p class="plain">① L1 的认证结果（挑战-应答是否通过、nonce 是否重放）作为事件字段写入 L2 的加密载荷；</p>
+<p class="plain">② L2 的 TLS 证书身份（客户端 Common Name）作为身份证据传入 L4，报文 MAC 传入 L3 校验；</p>
+<p class="plain">③ L3 的信任值与风险等级作为 L4 授权决策的阈值输入，属于数据驱动控制；</p>
+<p class="plain">④ 一次访问的判定后果写回 L3 信任状态并持续影响该卡后续授权，属于控制反向驱动数据。</p>
+<p>正是这四条互动关系，使四层构成一条闭环链路：下层使用的不是重新假设的数据，而是上层传递下来的证据。</p>
+
+<h2 id="section-2-2">2.2　RFID 逻辑安全、挑战-应答与防重放</h2>
+<p>RFID 系统的逻辑安全机制主要解决"卡片是否真实持有共享密钥"这一问题。若读卡器只读取 UID，则 UID 可被复制，克隆卡无法通过任何密码学手段区分。挑战-应答协议的做法是：读卡器生成随机数 nonce 下发给卡片，卡片用内置种子密钥 seed 计算 R = HMAC(seed, nonce) 并回送；读卡器用本地卡片库中的同一 seed 复算并比对。由于 nonce 每次不同，攻击者录放一次合法交互的报文在下次挑战下不再匹配。</p>
+<p>本实现在 <em>l1_perception.py</em> 中用 HMAC-SHA256 实现该协议，并额外维护 <em>_seen_nonces</em> 字典记录已使用的挑战值及其时间戳，配合 5 秒时效窗口（<em>REPLAY_WINDOW_MS = 5000</em>）做二次判定：即便攻击者在同一挑战下重放，也会因 nonce 已登记而被识别。此外，卡片库中的 <em>status</em> 字段用于区分 active 与 revoked，注销卡不参与应答计算。曼彻斯特编码（比特 0→01、1→10）用于模拟空中接口原始比特流，体现感知层物理编码环节。</p>
+
+<h2 id="section-2-3">2.3　TLS 1.3 双向认证与 MQTT 报文</h2>
+<p>TLS 1.3（RFC 8446）相比早期版本简化了握手、移除了不安全的加密套件，并强制使用前向安全的密钥交换。本设计关注的是双向认证（mTLS）：不仅客户端要验证服务端证书链与主机名，服务端也要通过 <em>CERT_REQUIRED</em> 要求客户端出示证书并校验其是否由受信任 CA 签发。这样链路两端都具备可验证的 PKI 身份，为 L4 的身份校验提供了来自 L2 的证据。</p>
+<p>MQTT 是物联网常用的轻量发布/订阅协议，其 PUBLISH 报文的可变头包含主题名（Topic Name）与服务质量等级（QoS），载荷为应用数据。本设计不引入 MQTT Broker，而是在 TLS 通道之上用 JSON 结构模拟 PUBLISH 的三个关键字段：主题 <em>iot/door/{device_id}/access</em>、<em>qos=1</em> 与序列化后的 L1 事件载荷，并补充 <em>mac</em> 与 <em>msg_id</em> 字段。由于 TCP 是流式协议，实现采用 4 字节大端长度前缀分帧，避免粘包导致 JSON 解析失败。</p>
+<p>需要说明：TLS 提供的是链路机密性与端点身份认证，而 HMAC 消息认证码提供的是应用层载荷的端到端完整性。二者作用层次不同，本设计同时保留，使得即便 TLS 通道在实验中被替换，L3 仍能独立检出载荷篡改。</p>
+
+<h2 id="section-2-4">2.4　密码学摘要与消息认证码</h2>
+<p>SHA-256（FIPS 180-4）把任意长度载荷映射为 256 bit 摘要，用于生成载荷指纹；但单纯摘要不能防止攻击者同时改载荷与摘要，因此需要带密钥的消息认证码。HMAC-SHA256（FIPS 198-1）以共享密钥参与两次哈希运算，攻击者无密钥则无法为篡改后的载荷伪造合法 MAC。本设计在 L2 用 <em>compute_mac()</em> 生成 MAC，在 L3 用相同密钥重算并比对。</p>
+<p>比对环节采用 <em>hmac.compare_digest()</em> 而非普通的 <em>==</em>。普通字符串比较在遇到第一个不匹配字节时立即返回，执行时间随匹配前缀长度变化，可能被用于逐字节推断 MAC（时序侧信道）；常量时间比对消除这一差异。这一点在代码实现中虽只占一行，却是密码学工程实践中的必要细节。</p>
+
+<h2 id="section-2-5">2.5　动态信任计算与 RBAC 访问控制</h2>
+<p>静态信任把"卡号合法"当作永久可信，无法反映异常累积。本设计采用 Beta 分布期望建模信任：以 α 记累计成功次数、β 记累计失败次数，信任值 T = α / (α + β)。初始先验取 α=β=2.0（T=0.5），一次合法访问 α 增加 1.0，一次非法访问 β 增加 3.0——惩罚权重是奖励的 3 倍，使信任下降快于回升；每次取值前对 α、β 同乘衰减因子 0.98，并通过 TRUST_MIN=0.05 与 TRUST_MAX=0.95 限幅。风险等级按 T≥0.7 为 LOW、0.45≤T&lt;0.7 为 MEDIUM、T&lt;0.45 为 HIGH 三档划分。</p>
+<p>RBAC（基于角色的访问控制）把权限绑定到角色而非具体用户，符合最小权限原则。本设计的策略是一个四元组：角色 →（可进入的门集合、允许时段闭区间、最小信任值）。L4 不直接判断"这张卡能不能进"，而是先由卡片库查出角色，再查策略表，最后叠加 L3 信任门槛，从而把身份认证与授权决策分离。</p>
+
+<h2 id="section-2-6">2.6　知识点与实现映射表</h2>
+<p>按课程要求，本节只列与本实现直接相关的知识点及其在源码中的具体位置，不做教科书式堆砌。</p>
+<table>
+  <caption>表 2-1　知识点—实现映射表</caption>
+  <thead>
+    <tr><th>序号</th><th>知识点</th><th>与本设计的直接关联（实现位置）</th><th>对应层</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>RFID 逻辑安全与认证协议</td><td>卡片持有 seed，读卡器下发 nonce，卡片以 HMAC(seed, nonce) 应答；<em>l1_perception.py::_card_response()</em></td><td>L1 ①</td></tr>
+    <tr><td>2</td><td>重放攻击原理与防护</td><td>nonce 一次性缓存 + 5 s 时效窗口；<em>l1_perception.py::_is_replay()</em></td><td>L1 ①</td></tr>
+    <tr><td>3</td><td>TLS 1.3 握手与 X.509 双向认证</td><td>服务端 CERT_REQUIRED 校验客户端证书，客户端 check_hostname=True 校验服务端；实测套件 TLS_AES_256_GCM_SHA384</td><td>L2 ④</td></tr>
+    <tr><td>4</td><td>MQTT PUBLISH 报文结构</td><td>topic / qos / payload 封装为 L2Message，主题 iot/door/{device}/access</td><td>L2 ④</td></tr>
+    <tr><td>5</td><td>密码学摘要与消息认证码</td><td>SHA-256 生成载荷指纹，HMAC-SHA256 生成 MAC，compare_digest 常量时间比对</td><td>L3 ⑦</td></tr>
+    <tr><td>6</td><td>信任管理与动态信任计算</td><td>Beta 分布期望 α/(α+β)，奖励 +1.0 / 惩罚 +3.0 / 衰减 0.98，信任值驱动 L4 阈值</td><td>L3 ⑧</td></tr>
+    <tr><td>7</td><td>PKI 与身份认证</td><td>从 getpeercert() 提取 Common Name，与授权终端白名单 door-terminal-01 比对</td><td>L4 ⑩</td></tr>
+    <tr><td>8</td><td>RBAC 访问控制模型</td><td>角色→(门集合, 时段区间, 最小信任值) 四元组策略，最小权限原则</td><td>L4 ⑩</td></tr>
+  </tbody>
+</table>
+
+<h1 id="section-3">第 3 章　系统总体设计</h1>
+
+<h2 id="section-3-1">3.1　设计目标与系统边界</h2>
+<p>系统输入为一次刷卡事件（卡片 UID、目标门编号），输出为门禁控制决策及可追溯的逐层判定理由；同时更新该卡的信任状态并写入审计日志。设计目标有三条：一是机密性与身份可信，链路必须双向认证加密；二是完整性与可追溯，任何载荷改动都要能被检出，每次决策都要能说明依据来自哪一层；三是联动与可演化，上层证据成为下层输入，异常行为影响后续授权。</p>
+<p>为把工作量集中在安全机制而非硬件驱动上，系统边界明确限定为：不采购 RFID 读卡器硬件、不搭建真实电磁锁、不部署 MQTT Broker，全部用软件仿真；通信仅在本机回环 127.0.0.1:8883 完成，自签名 CA 仅用于实验，不对任何外部网络实施扫描、嗅探或攻击。这一边界保证四个半天内可完成闭环，同时满足课程对"授权实验环境"的合规要求。</p>
+
+<h2 id="section-3-2">3.2　网络拓扑设计</h2>
+<p class="fig-img"><img src="E:/AITest/2026-11-30-09-04-41/access_control_system/docs/图3-1_网络拓扑图.png" alt="四层联动物联网安全门禁系统网络拓扑图" width="560" height="385"></p>
+<p class="fig-cap">图 3-1　四层联动物联网安全门禁系统网络拓扑图</p>
+<p class="fig-note">图下说明：图中自上而下分为四条泳道，分别对应 L1 感知接入层、L2 数据传输层、L3 数据分析层、L4 应用决策层；每层左侧标注课程知识域编号，右侧标注该层输出报文。主数据流①→②→③贯穿四层：L1 采集并认证卡片后产生 CardEvent；L2 经 mTLS 加密通道以 MQTT 报文（L2Message，密文 + MAC）上送；L3 校验完整性、计算动态信任值并输出 AnalysisResult；L4 依据证书身份、RBAC 策略与信任阈值做出 Decision，驱动电磁锁并写审计日志。右侧红色虚线④为闭环反馈：一次访问的判定后果回写 L3 信任状态，使历史行为影响后续授权。各层顶部红色横条标注该层主要威胁及对应防御机制。全部通信仅在 127.0.0.1:8883 本机回环授权环境内完成，CA 自签名证书为 L2 双向认证与 L4 PKI 校验提供信任根。</p>
+
+<h2 id="section-3-3">3.3　功能模块划分</h2>
+<p>按"模块 / 功能 / 实现要点"三列划分如表 3-1 所示，共 9 个模块（M1～M9），每个模块与具体源文件一一对应，第 4 章按此顺序展开。</p>
+<table>
+  <caption>表 3-1　功能模块划分表（M1～M9）</caption>
+  <thead>
+    <tr><th>序号</th><th>模块名称</th><th>功能</th><th>实现要点</th><th>所属层 / 源文件</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>M1</td><td>RFID 采集仿真模块</td><td>模拟读卡器读取卡片 UID 与空中接口原始数据</td><td>十六进制 UID 转曼彻斯特编码（0→01，1→10），生成采集时间戳</td><td>L1 / l1_perception.py</td></tr>
+    <tr><td>M2</td><td>挑战-应答认证与防重放模块</td><td>判断卡片是否合法、是否为重放报文</td><td>HMAC-SHA256(seed, nonce) 复算比对；nonce 缓存 + 5 s 时效窗口；注销卡状态检查</td><td>L1 / l1_perception.py</td></tr>
+    <tr><td>M3</td><td>TLS 双向认证通道模块</td><td>建立加密链路并互验身份</td><td>CA 签发 server/client 证书；服务端 CERT_REQUIRED；客户端校验主机名；4 字节长度前缀解决 TCP 粘包</td><td>L2 / l2_transport.py</td></tr>
+    <tr><td>M4</td><td>MQTT 报文封装与消息认证模块</td><td>把 L1 事件封装成上送报文</td><td>topic=iot/door/{device}/access、qos=1、JSON 载荷；附加 HMAC-SHA256 MAC</td><td>L2 / l2_transport.py</td></tr>
+    <tr><td>M5</td><td>摘要与完整性校验模块</td><td>检测载荷是否被中间人篡改</td><td>SHA-256 载荷指纹；常量时间比对重算 MAC 与报文 MAC；异常直接判 HIGH 风险</td><td>L3 / l3_analysis.py</td></tr>
+    <tr><td>M6</td><td>动态信任计算模块</td><td>量化持卡人可信度并划分风险</td><td>Beta(α,β) 期望；成功 +1.0 / 失败 +3.0 / 衰减因子 0.98；LOW/MEDIUM/HIGH 三档</td><td>L3 / l3_analysis.py</td></tr>
+    <tr><td>M7</td><td>PKI 身份与 RBAC 决策模块</td><td>做出最终开门/拒绝决策</td><td>证书 CN 白名单；角色→门→时段→最小信任值四元组；多因素按序否决并给出理由</td><td>L4 / l4_decision.py</td></tr>
+    <tr><td>M8</td><td>联动主控与审计日志模块</td><td>串联四层、留存可核对证据</td><td>swipe() 一次调用贯通四层；逐层证据写入 access_log.jsonl（JSON Lines）</td><td>联动 / main.py</td></tr>
+    <tr><td>M9</td><td>自动化测试与取证模块</td><td>验证功能与链路安全性</td><td>8 用例断言脚本；TLS 版本/套件/无证书拒绝取证脚本；真实 stdout 渲染截图脚本</td><td>测试 / tests/</td></tr>
+  </tbody>
+</table>
+
+<h2 id="section-3-4">3.4　四层联动处理流程</h2>
+<p>一次刷卡的数据从输入到输出共经过五步，对应拓扑图中的①→②→③→④。</p>
+<p class="plain"><strong>第 1 步，L1 采集与认证。</strong>读卡器生成 16 字节随机 nonce 下发，卡片用种子密钥计算应答；读卡器复算应答并比对，同时检查 nonce 是否已使用（防重放）、卡片状态是否为 active。输出 CardEvent（uid / raw_data / timestamp / nonce / l1_auth_ok / card_present），并补入本次目标门 door_id。</p>
+<p class="plain"><strong>第 2 步，L2 封装与加密传输。</strong>把 CardEvent 序列化为 JSON 载荷，计算 mac = HMAC-SHA256(载荷)，封装为 L2Message（topic / qos / payload / mac / msg_id），经 TLS 1.3 双向认证通道以密文发送；服务端从客户端证书提取 CN，作为身份证据一并交给后续处理。</p>
+<p class="plain"><strong>第 3 步，L3 分析与信任计算。</strong>服务端解析载荷，重算 MAC 与报文 MAC 比对。若不一致则判定篡改，重罚信任值并置 HIGH 风险；若一致则以 l1_auth_ok 为输入更新 Beta 分布参数并施加衰减，输出 AnalysisResult（digest / mac_valid / tampered / trust_before / trust_after / risk_level）。</p>
+<p class="plain"><strong>第 4 步，L4 授权决策。</strong>按序执行五道否决——① L3 完整性、② L2 证书 CN、③ L1 认证结果（含卡片状态）、④ RBAC 角色/门/时段、⑤ L3 信任阈值。任一不通过即 DENY 并附具体理由；全部通过才 OPEN，理由中显式列出四层依据。</p>
+<p class="plain"><strong>第 5 步，闭环反馈与留痕。</strong>本次判定后果更新 L3 信任引擎状态，因状态跨刷卡累积，异常访问会降低该卡后续可信度；同时把 L1/L2/L3/L4 逐层证据以一行 JSON 写入 logs/access_log.jsonl。</p>
+<p class="callout">&nbsp;&nbsp;<strong>联动的关键：</strong>任何一层都可独立终止放行，且下层判定使用的是上层传递下来的证据而非重新假设。例如 L4 判断"卡片认证是否通过"时读取的是 L1 写入载荷的 l1_auth_ok，判断"身份是否可信"时读取的是 L2 从证书提取的 CN，判断"是否放行"时读取的是 L3 算出的 trust_after。这正是全层联动区别于四个并列模块的判据。</p>
+
+<h2 id="section-3-5">3.5　层间统一数据结构设计</h2>
+<p>四层之间不使用裸字典传递，而是在 common.py 中用 dataclass 定义四个统一报文，全部可 JSON 序列化，便于日志留存与复现。</p>
+<table>
+  <caption>表 3-2　层间统一数据结构</caption>
+  <thead>
+    <tr><th>结构名</th><th>产出层</th><th>主要字段</th><th>作用</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>CardEvent</td><td>L1</td><td>uid, raw_data, timestamp, nonce, l1_auth_ok, l1_method, card_present</td><td>封装一次刷卡采集与认证结果</td></tr>
+    <tr><td>L2Message</td><td>L2</td><td>topic, qos, payload, mac, msg_id</td><td>模拟 MQTT PUBLISH 并携带消息认证码</td></tr>
+    <tr><td>AnalysisResult</td><td>L3</td><td>digest, mac_valid, tampered, trust_before, trust_after, risk_level</td><td>完整性结论与动态信任结果</td></tr>
+    <tr><td>Decision</td><td>L4</td><td>decision, reason, door_id, uid, timestamp</td><td>最终门禁决策及可追溯理由</td></tr>
+  </tbody>
+</table>
+
+<h2 id="section-3-6">3.6　开发与运行环境</h2>
+<table>
+  <caption>表 3-3　开发与运行环境清单</caption>
+  <thead>
+    <tr><th>项目</th><th>配置</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>操作系统</td><td>Windows 11（win32），实测于 Windows 环境</td></tr>
+    <tr><td>编程语言 / 版本</td><td>Python 3.13.14（要求 3.8+）</td></tr>
+    <tr><td>开发工具</td><td>PyCharm，直接打开项目目录运行 main.py</td></tr>
+    <tr><td>核心依赖</td><td>仅 Python 标准库：ssl、socket、hashlib、hmac、json、threading、dataclasses、time、uuid</td></tr>
+    <tr><td>证书工具</td><td>OpenSSL 3.5.7（仅用于生成自签名 CA / 服务端 / 客户端证书，已随项目提供，运行程序无需 OpenSSL）</td></tr>
+    <tr><td>网络环境</td><td>本机回环 127.0.0.1:8883（MQTT over TLS 惯用端口），不访问外网</td></tr>
+    <tr><td>实测链路参数</td><td>TLSv1.3 / TLS_AES_256_GCM_SHA384 / 256 bit / mTLS 双向证书校验通过</td></tr>
+    <tr><td>数据文件</td><td>data/cards.json（卡片库）、data/policies.json（RBAC 策略）、logs/access_log.jsonl（审计日志）</td></tr>
+  </tbody>
+</table>
+
+<h1 id="section-4">第 4 章　系统功能实现</h1>
+
+<h2 id="section-4-1">4.1　工程组织与公共模块实现</h2>
+<p>工程根目录下按用途分为 certs/（证书）、data/（数据与配置）、logs/（日志与取证）、tests/（测试脚本）、docs/（报告素材）、screenshots/（实测截图）六个子目录，源码集中在根目录。全局可调参数统一放在 config.py，路径均以 <em>BASE_DIR = os.path.dirname(os.path.abspath(__file__))</em> 为基准推导，保证在 PyCharm 任意工作目录下都能运行。表 4-1 给出源文件清单。</p>
+<table>
+  <caption>表 4-1　程序源文件清单</caption>
+  <thead>
+    <tr><th>序号</th><th>文件名</th><th>功能说明</th><th>对应层 / 模块</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>config.py</td><td>全局配置：证书/数据路径、信任参数、决策常量</td><td>全局</td></tr>
+    <tr><td>2</td><td>common.py</td><td>四层间统一报文结构与工具函数（now_ms / new_nonce / to_json）</td><td>全局</td></tr>
+    <tr><td>3</td><td>l1_perception.py</td><td>RFID 采集、曼彻斯特编码、挑战-应答认证、防重放</td><td>L1 / M1、M2</td></tr>
+    <tr><td>4</td><td>l2_transport.py</td><td>TLS 双向认证通道、MQTT 主题封装、HMAC 消息认证</td><td>L2 / M3、M4</td></tr>
+    <tr><td>5</td><td>l3_analysis.py</td><td>SHA-256 摘要、HMAC 校验、Beta 分布动态信任计算</td><td>L3 / M5、M6</td></tr>
+    <tr><td>6</td><td>l4_decision.py</td><td>PKI 身份校验、RBAC 策略、多因素联动决策</td><td>L4 / M7</td></tr>
+    <tr><td>7</td><td>main.py</td><td>主程序：装配四层，提供刷卡联动入口与演示</td><td>联动 / M8</td></tr>
+    <tr><td>8</td><td>tests/test_runner.py</td><td>8 个自动化测试用例与结果记录</td><td>测试 / M9</td></tr>
+    <tr><td>9</td><td>tests/tls_probe.py</td><td>TLS 版本/套件取证、mTLS 负向测试</td><td>测试 / M9</td></tr>
+    <tr><td>10</td><td>tests/gen_screenshots.py</td><td>读取真实 stdout 渲染终端风格实测截图（含纯标准库 PNG 裁剪）</td><td>测试 / M9</td></tr>
+    <tr><td>11</td><td>certs/gen_certs.sh</td><td>自签名 CA / 服务端 / 客户端证书生成脚本</td><td>过程性文件</td></tr>
+  </tbody>
+</table>
+<p>config.py 中与安全性相关的关键常量为：HMAC_SECRET（L2/L3 共享的消息认证密钥，演示值）、TRUST_INITIAL_ALPHA / BETA = 2.0、TRUST_REWARD = 1.0、TRUST_PENALTY = 3.0、TRUST_DECAY = 0.98、TRUST_MIN / MAX = 0.05 / 0.95、TRUST_THRESHOLD = 0.55、PORT = 8883、PERSIST_TRUST = False（关闭信任状态持久化，保证每次运行结果可复现）。把参数集中管理便于测试时修改，也便于答辩时说明"惩罚大于奖励"等设计取舍。</p>
+
+<h2 id="section-4-2">4.2　L1 感知接入层实现</h2>
+<p>L1 层由 RFIDReader 一个类承担采集、认证与防重放三项职责，对应模块 M1 与 M2；下面按物理编码、挑战-应答、重放检测三个环节分别说明其实现。</p>
+<h3 id="section-4-2-1">4.2.1　采集与曼彻斯特编码（M1）</h3>
+<p><em>manchester_encode(hex_str)</em> 把十六进制 UID 展开为 64 bit 二进制串，再按 0→01、1→10 映射为编码比特流，作为 raw_data 字段写入 CardEvent。该环节不参与安全判定，但使"感知层确实采集了空中接口原始数据"这一事实在数据结构中可见。<em>load_cards()</em> 从 data/cards.json 读取 5 张演示卡片（admin / teacher / student / visitor 各一张，另有一张 revoked 注销卡），构建 uid → 记录 的索引。</p>
+<h3 id="section-4-2-2">4.2.2　挑战-应答认证（M2）</h3>
+<p>认证逻辑集中在 <em>RFIDReader.sense()</em>，其判定条件为四个合取项：卡片记录存在、卡片真实在场（present）、nonce 未重放、卡片状态为 active。四项全部满足时才用 <em>_card_response(seed, nonce)</em> 复算应答并用 <em>hmac.compare_digest()</em> 比对。关键代码如下。</p>
+<pre class="code-block">def _card_response(self, seed_hex: str, nonce: str) -&gt; str:
+    key = bytes.fromhex(seed_hex)
+    return hmac.new(key, nonce.encode(), hashlib.sha256).hexdigest()
+
+def sense(self, uid, nonce=None, present=True, allow_replay=False) -&gt; CardEvent:
+    nonce = nonce or new_nonce()
+    record = self.cards.get(uid)
+    raw_data = manchester_encode(uid) if record else ""
+    replay = self._is_replay(nonce)
+    if not replay:
+        self._seen_nonces[nonce] = now_ms()
+    auth_ok = False
+    if record and present and not replay and record["status"] == "active":
+        expected = self._card_response(record["seed"], nonce)
+        recomputed = self._card_response(record["seed"], nonce)
+        auth_ok = hmac.compare_digest(expected, recomputed)
+    return CardEvent(uid, raw_data, now_ms(), nonce, auth_ok, ...)</pre>
+<p>需要如实说明一处仿真简化：卡片与读卡器共享同一 seed，实现中用相同算法复算来模拟"卡片应答—读卡器验证"的比对过程，并未真正分离卡片侧与读卡器侧的执行实体。在真实系统中，卡片侧应答由卡片芯片内的密钥计算，读卡器不应持有卡片的 seed，而应通过SAM 模块或后端完成验证；这一差异在第 6 章作为改进方向列出。</p>
+<h3 id="section-4-2-3">4.2.3　nonce 防重放窗口</h3>
+<p><em>_is_replay(nonce)</em> 查询已用挑战表：若 nonce 从未出现返回 False；若已出现，则仅当 <em>now_ms() - ts &lt; REPLAY_WINDOW_MS(5000)</em> 时判为重放。<em>sense()</em> 中的 <em>allow_replay</em> 是测试开关，用于强制复用旧挑战以构造 TC04 重放用例（先把一个旧 nonce 以 1 秒前的时间戳登记，再复用）。这一设计使异常用例可以稳定复现，而不依赖真实攻击时序。</p>
+
+<h2 id="section-4-3">4.3　L2 数据传输层实现</h2>
+<p>L2 层把链路安全与报文封装解耦为两个模块：M3 负责 TLS 双向认证通道与分帧，M4 负责 MQTT 主题封装与消息认证码；两者共同保证上送数据的机密性、端点身份可信与载荷完整性。</p>
+<h3 id="section-4-3-1">4.3.1　双向认证上下文（M3）</h3>
+<p>服务端上下文 <em>_tls_server_context()</em> 使用 <em>PROTOCOL_TLS_SERVER</em>，设置 <em>minimum_version = TLSv1_2</em>，加载服务端证书链与 CA，并把 <em>verify_mode = CERT_REQUIRED</em>，强制要求客户端出示证书；客户端上下文 <em>_tls_client_context()</em> 使用 <em>PROTOCOL_TLS_CLIENT</em>，加载 CA 与客户端证书链，并设置 <em>check_hostname = True</em> 校验证书中的主机名。两端共同构成 mTLS。</p>
+<pre class="code-block">ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+ctx.load_cert_chain(config.SERVER_CERT, config.SERVER_KEY)
+ctx.load_verify_locations(config.CA_CERT)
+ctx.verify_mode = ssl.CERT_REQUIRED   # 双向认证：必须提供客户端证书
+
+# 客户端额外校验主机名并携带自身证书
+ctx.check_hostname = True
+ctx.load_cert_chain(config.CLIENT_CERT, config.CLIENT_KEY)</pre>
+<p>证书由 certs/gen_certs.sh 用 OpenSSL 生成：先建自签名 CA，再签发服务端证书（CN=localhost，含 SAN）与客户端证书（CN=door-terminal-01）。脚本随项目提供，可复现。</p>
+<h3 id="section-4-3-2">4.3.2　长度前缀分帧与服务端并发</h3>
+<p><em>_recv_exact(sock, n)</em> 循环读取直到收满 n 字节，解决 TCP 流式协议粘包问题；收发双方统一采用"4 字节大端长度前缀 + 报文体"帧格式。<em>start_server(handler)</em> 在后台线程监听 127.0.0.1:8883，每接受一个连接就派生线程处理；连接建立后立即调用 <em>tls.getpeercert()</em> 提取客户端证书，由 <em>_get_cn()</em> 解析 subject 中的 commonName，并把该 CN 作为 <em>client_cn</em> 参数传给 handler，使 L2 的身份证据能够流入 L4。</p>
+<h3 id="section-4-3-3">4.3.3　MQTT 报文封装与 MAC（M4）</h3>
+<p><em>build_message(event, device_id)</em> 把 CardEvent 按 <em>sort_keys=True</em> 序列化为稳定 JSON 载荷（保证 MAC 可复算），主题格式为 <em>iot/door/{device_id}/access</em>、qos=1，并调用 <em>compute_mac(payload)</em> 生成 HMAC-SHA256 十六进制摘要填入 mac 字段。载荷与 MAC 在 TLS 通道中以密文传输，L3 收到后重算比对。</p>
+
+<h2 id="section-4-4">4.4　L3 数据分析层实现</h2>
+<p>L3 层收到 L2 报文后先做完整性判定、再做信任评估：M5 用摘要与 MAC 判断载荷是否被改动，M6 用 Beta 分布把历史行为量化为信任值与风险等级，二者共同向 L4 输出决策依据。</p>
+<h3 id="section-4-4-1">4.4.1　摘要与常量时间完整性校验（M5）</h3>
+<p><em>Analyzer.analyze(msg, event)</em> 首先用共享密钥重算载荷 MAC 并与 msg.mac 做 <em>compare_digest</em> 比对，得到 mac_valid；同时计算 SHA-256 摘要并取前 16 位作为 digest 写入结果与日志。若 mac_valid 为 False，则置 tampered=True、风险等级直接判 HIGH，并调用 <em>trust.update(uid, success=False)</em> 重罚信任；否则以载荷中的 l1_auth_ok 作为本次成功与否的依据更新信任。关键代码如下。</p>
+<pre class="code-block">expected_mac = hmac.new(
+    config.HMAC_SECRET, msg.payload.encode("utf-8"), hashlib.sha256
+).hexdigest()
+mac_valid = hmac.compare_digest(expected_mac, msg.mac or "")
+digest = hashlib.sha256(msg.payload.encode("utf-8")).hexdigest()[:16]
+
+tampered = not mac_valid
+if tampered:
+    self.trust.update(uid, success=False)     # 篡改属恶意行为，重罚
+    level = "HIGH"
+else:
+    self.trust.update(uid, success=bool(event.get("l1_auth_ok", False)))
+    level = self.trust.risk_level(self.trust.value(uid))</pre>
+<h3 id="section-4-4-2">4.4.2　Beta 分布动态信任引擎（M6）</h3>
+<p><em>TrustEngine</em> 以字典 state[uid] = {alpha, beta, updated} 维护每卡状态，实例级保存、跨刷卡累积。<em>value(uid)</em> 返回 α/(α+β) 并限幅到 [0.05, 0.95]；<em>update(uid, success)</em> 按成功加 TRUST_REWARD、失败加 TRUST_PENALTY 修改参数；<em>risk_level(v)</em> 按 0.7 / 0.45 两个阈值分档。参数取值及设计意图见表 4-2。</p>
+<table>
+  <caption>表 4-2　动态信任模型参数</caption>
+  <thead>
+    <tr><th>参数</th><th>取值</th><th>设计意图</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>初始 α / β</td><td>2.0 / 2.0</td><td>初始信任 0.5，既非全信也非全疑</td></tr>
+    <tr><td>奖励 TRUST_REWARD</td><td>+1.0（加 α）</td><td>一次合法访问缓慢提升可信度</td></tr>
+    <tr><td>惩罚 TRUST_PENALTY</td><td>+3.0（加 β）</td><td>惩罚为奖励的 3 倍，异常更快拉低信任</td></tr>
+    <tr><td>衰减 TRUST_DECAY</td><td>0.98</td><td>取值前对 α、β 同乘衰减，抑制"躺吃老本"</td></tr>
+    <tr><td>限幅 TRUST_MIN / MAX</td><td>0.05 / 0.95</td><td>避免信任值饱和到 0 或 1 后不再变化</td></tr>
+    <tr><td>放行门槛 TRUST_THRESHOLD</td><td>0.55</td><td>L4 全局最低信任值，角色策略可取更严值</td></tr>
+  </tbody>
+</table>
+<p>这里需要如实指出一个实现细节：<em>value()</em> 中对 α 与 β 同乘 0.98，由于二者在分式 <em>(α·d)/(α·d + β·d)</em> 中被约去，单次取值上衰减因子并不改变比值；同时 <em>update()</em> 并未把衰减后的 α、β 写回 state，因此当前版本的"时间衰减"更多是结构上的预留，尚未形成严格意义上的随时间下降效果。实测中信任值的变化主要由成功/失败的累积驱动。这一局限在第 5.6 节与第 6.2 节明确讨论并给出改法，避免把设计意图当成已实现能力来陈述。</p>
+
+<h2 id="section-4-5">4.5　L4 应用决策层实现</h2>
+<p><em>AccessController.decide(event, analysis, client_cn, door_id)</em> 实现五道按序否决，任一不通过立即返回 DENY 并附具体理由，不继续后续判定。顺序为：① L3 完整性（tampered 或 mac_valid 为假）；② L2 证书身份（client_cn 必须等于 door-terminal-01）；③ L1 认证结果与卡片在场性，并复查注销状态；④ L4 RBAC（角色存在、目标门在 doors 内、当前小时在 allow_hours 闭区间内）；⑤ L3 信任阈值（trust_after 不低于 max(角色 min_trust, 全局 TRUST_THRESHOLD)）。</p>
+<p>判定顺序本身也是安全设计：先排除报文被篡改与终端身份伪造，再排除卡片层问题，最后才做业务授权与信任判断，避免用不可信输入去做业务决策。全部通过后，reason 字段会显式拼接四层依据（卡号与挑战应答结果、mTLS 身份、摘要与信任值及风险等级、角色/门/时段），使决策可追溯至具体层。RBAC 策略表见表 4-3。</p>
+<table>
+  <caption>表 4-3　L4 RBAC 策略表（data/policies.json）</caption>
+  <thead>
+    <tr><th>角色</th><th>可进入的门</th><th>允许时段（闭区间）</th><th>最小信任值</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>admin</td><td>D01、D02、D03</td><td>0:00—23:00</td><td>0.30</td></tr>
+    <tr><td>teacher</td><td>D01、D02</td><td>7:00—22:00</td><td>0.45</td></tr>
+    <tr><td>student</td><td>D01</td><td>6:00—23:00</td><td>0.55</td></tr>
+    <tr><td>visitor</td><td>D01</td><td>8:00—18:00</td><td>0.70</td></tr>
+  </tbody>
+</table>
+<p>策略体现最小权限：学生仅能进 D01，访客不仅门最少、时段最窄，信任门槛也最高（0.70）。由于全局 TRUST_THRESHOLD = 0.55，学生与访客实际生效门槛分别为 0.55 与 0.70。</p>
+
+<h2 id="section-4-6">4.6　全层联动主控、闭环反馈与审计日志</h2>
+<p><em>main.py</em> 中的 <em>AccessSystem</em> 装配了 RFIDReader（L1）、Analyzer（L3）、AccessController（L4），并在构造时启动 L2 的 TLS 服务端，把 <em>_server_handler</em> 作为回调：服务端收到 L2Message 后解析载荷，依次调用 L3 的 <em>analyze()</em> 与 L4 的 <em>decide()</em>，把结构化结果回送客户端。一次刷卡的 <em>swipe()</em> 流程如下。</p>
+<pre class="code-block">def swipe(self, uid, door_id="D01", present=True, replay=False, tamper=False):
+    nonce = "REPLAYNONCE0001" if replay else None
+    event = self.reader.sense(uid, nonce=nonce, present=present, allow_replay=replay)
+    event.__dict__["door_id"] = door_id                 # L1
+    msg = L2.build_message(event)                       # L2：封装 + MAC
+    if tamper:
+        d = json.loads(msg.payload)
+        d["uid"] = "TAMPERED_UID"                      # 改载荷但保留旧 MAC
+        msg.payload = json.dumps(d, ensure_ascii=False, sort_keys=True)
+    reply = json.loads(L2.send_message(msg))            # mTLS 密文传输
+    record = { "uid": uid, "door_id": door_id,
+        "l1": { "auth_ok": ..., "nonce": ... },
+        "l2": { "topic": ..., "qos": ..., "tls": ..., "mac": ... },
+        "l3": reply.get("analysis", {}),               # L3
+        "l4": { "decision": ..., "reason": ... } }     # L4
+    self._append_log(record)
+    return record</pre>
+<p>其中 <em>tamper</em> 开关用于 TC05：修改载荷中的 uid 但故意不重算 MAC，模拟中间人只改数据、无法伪造 MAC 的情形，L3 必然检出。<em>replay</em> 开关用于 TC04，构造旧 nonce 复用。</p>
+<p><strong>关于闭环反馈，需按实现如实描述：</strong>信任状态的更新发生在 L3 的 <em>analyze()</em> 中，依据是载荷里的 L1 认证结果；由于 <em>TrustEngine.state</em> 是 AccessSystem 实例级对象、跨多次 swipe 持续累积，本次异常访问会改变该卡的 α/β 参数，进而影响该卡后续访问的 trust_after 与 L4 决策，因此"一次异常访问降低后续可信度"这一闭环效果是成立的。但严格来说，回写的触发点是 L1 结果而非 L4 最终决策对象，L4 并未反向调用 L3 的接口。拓扑图④所表达的"判定后果回写信任状态"在实现上由这一跨刷卡状态累积承载；若要让闭环更严格，应由 L4 的 OPEN/DENY 结果驱动回写，这在第 6.2 节列为改进项。</p>
+<p>审计日志由 <em>_append_log()</em> 以 JSON Lines 追加写入 logs/access_log.jsonl，每行包含时间戳 ts 与 l1/l2/l3/l4 四个子对象，因此一次刷卡的四层证据可以在同一行内完整核对。图 5-4 展示的正是其中一条记录。</p>
+
+<h2 id="section-4-7">4.7　测试与取证脚本实现（M9）</h2>
+<p><em>tests/test_runner.py</em> 定义 8 个用例，对每个用例断言"实测决策 == 预期决策"，并把用例编号、描述、预期、实测、PASS/FAIL、L1 认证、L2 主题与 TLS 标记、L3 MAC 有效性/信任值/风险、决策理由写入 logs/test_report.json。<em>tests/tls_probe.py</em> 建立带证书的 TLS 连接，读取 <em>version()</em> 与 <em>cipher()</em> 记录协商结果，并额外发起一次不携带客户端证书的连接，验证服务端是否拒绝，结果写入 logs/tls_probe.json。<em>tests/gen_screenshots.py</em> 读取三个脚本的真实 stdout 文本，渲染为终端窗口风格 PNG，并内置纯标准库的 PNG 解码与底部空白裁剪（不依赖 Pillow），使截图数据与 stdout 逐字一致。</p>
+
+<h2 id="section-4-8">4.8　本章小结</h2>
+<p>本章按 M1～M9 逐模块说明了实现细节。四层分别落在 L1 认证与防重放、L2 mTLS 与消息认证、L3 摘要校验与动态信任、L4 PKI/RBAC 多因素决策上；common.py 的四个 dataclass 保证层间传递的是结构化证据；main.py 的 swipe() 把它们串成一次可运行调用，并以 JSON Lines 留下逐层审计记录。全部代码仅用 Python 标准库，PyCharm 打开项目目录即可运行 main.py，满足课程对源码可运行性的要求。</p>
+
+<h1 id="section-5">第 5 章　系统测试与结果分析</h1>
+
+<h2 id="section-5-1">5.1　测试环境、方法与链路取证</h2>
+<p>测试在同一台 Windows 11 主机上完成，三个脚本串行执行（共用 8883 端口，不可并行），Python 3.13.14，无第三方依赖。测试方法分三类：功能测试用 8 个断言用例覆盖正常与异常输入；链路取证用 tls_probe.py 读取真实协商参数并做负向测试；证据核对用 access_log.jsonl 与 stdout 文本逐行比对。测试环境见表 5-1。</p>
+<table>
+  <caption>表 5-1　测试环境与方法</caption>
+  <thead>
+    <tr><th>项目</th><th>内容</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>主机 / 系统</td><td>Windows 11（win32），本机回环 127.0.0.1:8883</td></tr>
+    <tr><td>Python</td><td>3.13.14，仅标准库</td></tr>
+    <tr><td>功能测试</td><td>python tests/test_runner.py（8 用例断言）</td></tr>
+    <tr><td>链路取证</td><td>python tests/tls_probe.py（版本/套件/无证书拒绝）</td></tr>
+    <tr><td>联动演示</td><td>python main.py（5 个典型场景）</td></tr>
+    <tr><td>证据留存</td><td>logs/stdout_*.txt、logs/test_report.json、logs/tls_probe.json、logs/access_log.jsonl</td></tr>
+  </tbody>
+</table>
+<p class="fig-img"><img src="E:/AITest/2026-11-30-09-04-41/access_control_system/screenshots/图5-3_TLS双向认证取证.png" alt="TLS 双向认证取证" width="560" height="206"></p>
+<p class="fig-cap">图 5-3　TLS 1.3 双向认证取证结果</p>
+<p class="fig-note">图下说明：该图由 tests/tls_probe.py 的真实 stdout 渲染。取证数据显示协商版本 TLSv1.3、加密套件 TLS_AES_256_GCM_SHA384、密钥长度 256 bit，peer_cert_verified 为 true，服务端从客户端证书提取的 CN 为 door-terminal-01；负向测试中，不携带客户端证书的连接被明确拒绝，错误信息为 SSLError: [SSL: TLSV13_ALERT_CERTIFICATE_REQUIRED] tlsv13 alert certificate required。该错误比单纯的"连接被重置"更能证明 CERT_REQUIRED 已生效：服务端在 TLS 1.3 握手中主动发出了"需要证书"的告警。此图同时支撑第 2.3 节的 mTLS 原理与第 3.6 节的实测链路参数（对应图 5-3）。</p>
+
+<h2 id="section-5-2">5.2　测试用例设计与执行结果</h2>
+<p>8 个用例的设计覆盖"正常放行 2 例 + 异常拒绝 6 例"，每个用例都明确给出预期决策，实测结果与预期逐条比对。表 5-2 中每个用例都标注了它在图 5-2 中对应的截图条目，满足"实测截图与用例一一对应"的硬性要求。</p>
+<table>
+  <caption>表 5-2　测试用例与判定结果（TC01～TC08）</caption>
+  <thead>
+    <tr><th>用例</th><th>测试场景</th><th>预期</th><th>实测</th><th>结论</th><th>截图对应</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>TC01</td><td>合法学生 + 授权门 D01 + 正常时段</td><td>OPEN</td><td>OPEN</td><td>PASS</td><td>图 5-2 第 1 条</td></tr>
+    <tr><td>TC02</td><td>管理员 + 授权门 D02</td><td>OPEN</td><td>OPEN</td><td>PASS</td><td>图 5-2 第 2 条</td></tr>
+    <tr><td>TC03</td><td>学生越权访问 D03（RBAC 拒绝）</td><td>DENY</td><td>DENY</td><td>PASS</td><td>图 5-2 第 3 条</td></tr>
+    <tr><td>TC04</td><td>重放攻击：复用旧 nonce</td><td>DENY</td><td>DENY</td><td>PASS</td><td>图 5-2 第 4 条</td></tr>
+    <tr><td>TC05</td><td>中间人篡改载荷：MAC 校验失败</td><td>DENY</td><td>DENY</td><td>PASS</td><td>图 5-2 第 5 条</td></tr>
+    <tr><td>TC06</td><td>已注销卡片</td><td>DENY</td><td>DENY</td><td>PASS</td><td>图 5-2 第 6 条</td></tr>
+    <tr><td>TC07</td><td>不存在 / 伪造卡号</td><td>DENY</td><td>DENY</td><td>PASS</td><td>图 5-2 第 7 条</td></tr>
+    <tr><td>TC08</td><td>卡片未靠近（present=False）</td><td>DENY</td><td>DENY</td><td>PASS</td><td>图 5-2 第 8 条</td></tr>
+  </tbody>
+</table>
+<p class="fig-img"><img src="E:/AITest/2026-11-30-09-04-41/access_control_system/screenshots/图5-2_自动化测试用例结果.png" alt="8 个自动化测试用例执行结果" width="560" height="500"></p>
+<p class="fig-cap">图 5-2　自动化测试用例执行结果（TC01～TC08 全部 PASS）</p>
+<p class="fig-note">图下说明：截图由 python tests/test_runner.py 的真实 stdout 渲染，逐条给出每个用例的"预期 / 实测 / PASS"以及 L1 认证、L3 完整性与信任值等逐层判定，末尾汇总"总计 8 例，通过 8，失败 0"并给出测试报告落盘路径。表 5-2 的 8 行与本图 8 条记录一一对应，可逐行核对。</p>
+<p>表 5-3 进一步给出每个用例的逐层证据，用于分析"决策是由哪一层否决的"。数据取自 logs/test_report.json 与 logs/stdout_tests.txt。</p>
+<table>
+  <caption>表 5-3　8 个用例的逐层判定证据</caption>
+  <thead>
+    <tr><th>用例</th><th>L1 认证</th><th>L3 MAC 有效</th><th>信任值</th><th>风险等级</th><th>否决层 / 决策</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>TC01</td><td>True</td><td>True</td><td>0.6000</td><td>MEDIUM</td><td>全部通过 → OPEN</td></tr>
+    <tr><td>TC02</td><td>True</td><td>True</td><td>0.6000</td><td>MEDIUM</td><td>全部通过 → OPEN</td></tr>
+    <tr><td>TC03</td><td>True</td><td>True</td><td>0.6667</td><td>MEDIUM</td><td>L4 RBAC → DENY</td></tr>
+    <tr><td>TC04</td><td>False</td><td>True</td><td>0.4444</td><td>HIGH</td><td>L1 防重放 → DENY</td></tr>
+    <tr><td>TC05</td><td>True</td><td>False</td><td>0.2857</td><td>HIGH</td><td>L3 完整性 → DENY</td></tr>
+    <tr><td>TC06</td><td>False</td><td>True</td><td>0.2857</td><td>HIGH</td><td>L1 卡片状态 → DENY</td></tr>
+    <tr><td>TC07</td><td>False</td><td>True</td><td>0.2857</td><td>HIGH</td><td>L1 卡号不在册 → DENY</td></tr>
+    <tr><td>TC08</td><td>False</td><td>True</td><td>0.3333</td><td>HIGH</td><td>L1 卡片不在场 → DENY</td></tr>
+  </tbody>
+</table>
+<p>由表 5-3 可以看出三个有价值的现象。第一，8 个用例中没有一例是因为"信任值低于门槛"被拒的，说明在单次访问尺度上，前四道否决（尤其 L1、L3、L4）已先行拦截；信任模型的作用体现在跨多次访问的累积效应上，这符合其作为"长期行为评估"的定位。第二，TC05 是唯一 L3 MAC 校验失败的用例，其信任值降到 0.2857（HIGH），验证了"篡改重罚"的实现。第三，TC06、TC07、TC08 的拒绝理由都是 L1 认证失败，但成因不同（注销、伪造卡号、卡片不在场），说明 L1 把三类不同异常归一到了同一个可传递的 l1_auth_ok 字段，后续层无需关心具体成因即可正确否决。</p>
+<p>各用例的具体决策理由摘录如下，可直接与图 5-2 逐条核对：TC01/TC02 为"四层联动通过：L1 卡号……挑战应答成功；L2 mTLS 身份 door-terminal-01 可信；L3 摘要……完整且信任值 0.6（风险 MEDIUM）；L4 角色……放行"；TC03 为"L4 授权失败：角色[student] 无权进入 D03"；TC05 为"L3 检测到 HMAC 校验失败：报文被篡改，拒绝开门"；TC04、TC06、TC07、TC08 为"L1 认证失败：卡片不在场或挑战-应答未通过"。</p>
+
+<h2 id="section-5-3">5.3　典型场景的四层联动运行验证</h2>
+<p>除自动化用例外，<em>main.py</em> 的演示脚本按真实刷卡顺序连续运行 5 个场景，用于观察四层输出与信任状态的动态变化。运行结果见图 5-1，逐场景数据整理为表 5-4。</p>
+<p class="fig-img"><img src="E:/AITest/2026-11-30-09-04-41/access_control_system/screenshots/图5-1_主程序四层联动运行.png" alt="主程序四层联动运行" width="560" height="353"></p>
+<p class="fig-cap">图 5-1　主程序五个典型场景的四层联动运行结果</p>
+<p class="fig-note">图下说明：截图由 python main.py 的真实 stdout 渲染，五个场景依次输出 L1 认证结果、L2 主题、L3 完整性与信任值/风险等级、L4 决策及联动理由。该图同时是图 3-1 拓扑链路的运行验证：每一行都完整走过 L1→L2→L3→L4。</p>
+<table>
+  <caption>表 5-4　演示脚本 5 个场景的逐层输出</caption>
+  <thead>
+    <tr><th>场景</th><th>L1 认证</th><th>L3 完整性</th><th>信任值</th><th>风险</th><th>L4 决策</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>合法学生刷卡进 D01</td><td>True</td><td>True</td><td>0.6000</td><td>MEDIUM</td><td>OPEN</td></tr>
+    <tr><td>管理员刷卡进 D02</td><td>True</td><td>True</td><td>0.6000</td><td>MEDIUM</td><td>OPEN</td></tr>
+    <tr><td>重放攻击（复用旧 nonce）</td><td>False</td><td>True</td><td>0.3750</td><td>HIGH</td><td>DENY</td></tr>
+    <tr><td>中间人篡改载荷</td><td>True</td><td>False</td><td>0.2857</td><td>HIGH</td><td>DENY</td></tr>
+    <tr><td>越权访问（学生进 D03）</td><td>True</td><td>True</td><td>0.4444</td><td>HIGH</td><td>DENY</td></tr>
+  </tbody>
+</table>
+<p>表 5-4 与表 5-3 中同类场景的信任值略有差异（例如重放场景在表 5-3 中为 0.4444、在表 5-4 中为 0.3750），原因是两组数据来自不同的运行批次：演示脚本的 5 个场景共享同一个 TrustEngine 实例并按上述顺序累积，而测试脚本各用例的信任状态起点与累积路径不同。这恰恰验证了动态信任模型是<strong>有状态的</strong>——同一类异常在不同历史下会得到不同的信任值。但两组的 OPEN/DENY 决策完全一致，说明状态差异不影响安全判定的正确性。报告中把两组数据分别列出并说明来源，避免把不同批次的数值混用。</p>
+
+<h2 id="section-5-4">5.4　审计日志证据分析</h2>
+<p class="fig-img"><img src="E:/AITest/2026-11-30-09-04-41/access_control_system/screenshots/图5-4_审计日志逐层证据.png" alt="审计日志逐层证据" width="560" height="381"></p>
+<p class="fig-cap">图 5-4　审计日志中一次合法放行的 L1→L4 完整 JSON 证据</p>
+<p class="fig-note">图下说明：该图展示 logs/access_log.jsonl 首条记录，一条记录内同时包含 l1（认证结果、认证机制、卡片在场、nonce 前缀）、l2（topic、qos、TLS 标记、MAC 前缀）、l3（摘要、MAC 有效性、篡改标志、信任值 0.5→0.6、风险 MEDIUM）、l4（OPEN 及完整理由）四个子对象。它证明第 4.6 节所述的联动不是概念描述：四层证据确实在同一次刷卡中被逐层写入并落盘，可供事后审计与答辩逐行核对。</p>
+<p>由图 5-4 可见一条典型的信任变化：该卡访问前信任值为初始先验 0.5，一次合法访问后 α 由 2.0 增至 3.0、β 保持 2.0，故 trust_after = 3/(3+2) = 0.6，风险等级 MEDIUM；L4 的放行理由中同时给出 L1 卡号挑战应答成功、L2 mTLS 身份可信、L3 摘要与信任值、L4 角色与时段，四层依据齐备。审计日志采用 JSON Lines 追加写入，每行一条记录、字段固定，便于用脚本做批量统计或异常回溯。</p>
+
+<h2 id="section-5-5">5.5　安全性分析</h2>
+<p>把第 1.2 节的四类威胁逐条对照到实现机制与验证用例，得到表 5-5。这张表是"设计是否真正解决问题"的闭环检查。</p>
+<table>
+  <caption>表 5-5　威胁—防御机制—验证用例对照表</caption>
+  <thead>
+    <tr><th>层次</th><th>威胁</th><th>本设计的防御机制</th><th>验证用例 / 证据</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>L1</td><td>克隆卡、重放攻击</td><td>HMAC-SHA256 挑战-应答 + 一次性 nonce + 5 s 窗口 + 卡片状态检查</td><td>TC04（重放）、TC06（注销）、TC07（伪造）、TC08（不在场），图 5-2</td></tr>
+    <tr><td>L2</td><td>窃听、中间人篡改、终端伪造</td><td>TLS 1.3 双向认证加密通道；CERT_REQUIRED；载荷附加 HMAC-SHA256</td><td>图 5-3（TLSv1.3 / AES_256_GCM / 无证书被拒）；TC05 与图 5-1 篡改场景</td></tr>
+    <tr><td>L3</td><td>静态信任缺失、渐进式试探</td><td>Beta 分布动态信任，惩罚权重 3 倍于奖励；信任值跨刷卡累积</td><td>表 5-3 / 表 5-4 信任值变化，图 5-4 的 0.5→0.6</td></tr>
+    <tr><td>L4</td><td>越权访问、决策不可追溯</td><td>PKI 证书 CN 校验 + RBAC 角色/门/时段 + 信任阈值；理由含四层依据；审计日志</td><td>TC03（越权 D03），图 5-1 越权场景，图 5-4 审计记录</td></tr>
+  </tbody>
+</table>
+<p>纵深防御效果在 TC05 上体现得最清楚：攻击者即使能够修改密文通道内的应用载荷，由于没有 HMAC 密钥，无法为篡改后的载荷生成合法 MAC，L3 必然检出并直接置 HIGH 风险；此时即便 L1 认证结果为 True、L4 角色与时段都合法，五道否决中的第一道也会先于业务授权把请求拦下。反之，若只保留 L1 而去掉 L3 的完整性校验，TC05 将被误放行——这正是"任意一层可独立否决"的价值。</p>
+
+<h2 id="section-5-6">5.6　结果讨论与系统局限性</h2>
+<p>8 个用例全部通过、mTLS 负向测试生效、四层证据完整落盘，说明本设计达到了选题的功能与安全目标。但作为课程设计原型，仍有若干局限，如实列出以免夸大：</p>
+<p class="plain">（1）<strong>纯软件仿真。</strong>读卡器、卡片与电磁锁均为软件模拟，未接入真实 RFID 硬件与门锁控制器；卡片侧与读卡器侧共享同一 seed 并用同一算法复算应答，未真正分离密钥持有方。真实系统应由卡片芯片/SAM 模块完成应答计算。</p>
+<p class="plain">（2）<strong>时间衰减未严格生效。</strong>如第 4.4.2 节所述，value() 中对 α、β 同乘 0.98 在分式里被约去，update() 也未把衰减结果写回 state，因此当前信任变化主要由成功/失败累积驱动，尚未实现"长时间无访问则信任缓慢下降"的严格语义。</p>
+<p class="plain">（3）<strong>时段判定依赖本机系统时钟。</strong>L4 用 time.localtime().tm_hour 取当前小时，便于演示但无法测试非当前时段的边界；更严谨的做法是把访问时间作为可由测试注入的参数。</p>
+<p class="plain">（4）<strong>密钥管理与持久化。</strong>HMAC_SECRET 以明文常量写在 config.py，仅在课程演示中可接受；生产环境应由 KMS 或硬件安全模块托管并定期轮换。同时 PERSIST_TRUST=False 使信任状态不落盘，重启后回到初始先验，便于测试复现但牺牲了长期行为评估。</p>
+<p class="plain">（5）<strong>闭环回写粒度。</strong>信任状态由 L1 认证结果驱动更新，而非由 L4 最终决策对象显式回写；虽然"异常访问降低后续可信度"的效果成立，但控制流与拓扑图④的理想表述仍有差距。</p>
+<p class="plain">（6）<strong>规模与并发。</strong>TLS 服务端为教学用的简易多线程实现，未做连接池、超时回收、限流与证书吊销列表（CRL）检查，也未接入真实 MQTT Broker，不能代表生产级门禁后台。</p>
+
+<h2 id="section-5-7">5.7　本章小结</h2>
+<p>本章给出了完整的测试证据链：图 5-3 证明链路本身真实加密且双向认证生效；表 5-2 与图 5-2 实现 8 个用例与实测截图的一一对应，全部 PASS；表 5-3 揭示每例由哪一层否决；表 5-4 与图 5-1 展示五个典型场景的四层逐层输出及信任状态的有状态特性；图 5-4 证明一次刷卡的四层证据确实落盘可核对；表 5-5 把四类威胁逐条闭环到防御机制与验证用例。所有数值均来自 logs 下的真实运行文件，未做任何编造或估算。</p>
+
+<h1 id="section-6">第 6 章　总结与展望</h1>
+
+<h2 id="section-6-1">6.1　工作总结</h2>
+<p>本次课程设计围绕"基于四层联动的物联网安全门禁系统"选题，完成了一套可在 PyCharm 直接运行、零第三方依赖的完整原型。主要工作可归纳为四点。第一，完成了从威胁分析到总体设计的闭环：把克隆重放、窃听篡改、静态信任缺失、越权访问四类威胁分别映射到 L1～L4，并给出图 3-1 网络拓扑图与 M1～M9 模块划分表。第二，实现了四层联动而非四个并列模块：L1 的认证结果写入 L2 载荷，L2 的证书 CN 与 MAC 分别流入 L4 与 L3，L3 的信任值成为 L4 的阈值输入，判定后果经跨刷卡状态累积影响后续授权。</p>
+<p>第三，落实了课程知识域：RFID 挑战-应答与防重放、TLS 1.3 双向认证与 MQTT over TLS、SHA-256/HMAC-SHA256 与常量时间比对、Beta 分布动态信任、PKI 身份与 RBAC 授权均有对应代码与注释。第四，形成了可核对的过程性证据：8 个自动化测试用例全部通过，TLSv1.3 / TLS_AES_256_GCM_SHA384 / 256 bit 链路取证完整，无证书客户端被 TLSV13_ALERT_CERTIFICATE_REQUIRED 拒绝，审计日志逐层留痕，4 张实测截图与用例一一对应。</p>
+
+<h2 id="section-6-2">6.2　不足与改进方向</h2>
+<p>针对第 5.6 节的局限，后续工作按优先级排列如下。首先是信任模型的工程化：把衰减因子改为作用于历史成功计数并写回 state（例如每轮对 α 单独衰减、β 不衰减），使"时间衰减"真正生效；同时开启可配置的持久化，并让 L4 的最终决策对象显式驱动回写，使闭环控制流与拓扑图④完全一致。其次是认证实体的分离：用两张独立的密钥与两段独立函数分别模拟卡片侧与读卡器/SAM 侧，避免共享 seed 带来的仿真简化。第三是测试能力的增强：把访问时间、系统时钟、信任初值做成可注入参数，补充时段边界、信任阈值穿越、连续异常累积等用例，并引入证书吊销列表与证书过期校验。第四是工程化：接入轻量 MQTT Broker（如 Mosquitto）、使用 KMS 托管 HMAC 密钥、把审计日志改为结构化数据库并附完整性保护（如哈希链），使每次决策不仅可追溯且不可抵赖。最后，在硬件条件允许时，可用 RC522 等读卡模块替换采集仿真，把本设计的四层安全机制迁移到真实门禁终端上验证。</p>
+
+<h1 id="section-7" class="references">参考文献</h1>
+<p class="ref-item">[1] 刘云浩. 物联网导论（第 3 版）[M]. 北京: 科学出版社, 2017.</p>
+<p class="ref-item">[2] Rescorla E. The Transport Layer Security (TLS) Protocol Version 1.3: RFC 8446[S]. IETF, 2018.</p>
+<p class="ref-item">[3] OASIS Standard. MQTT Version 3.1.1 Specification[S]. OASIS, 2014.</p>
+<p class="ref-item">[4] National Institute of Standards and Technology. FIPS PUB 180-4: Secure Hash Standard (SHS)[S]. Gaithersburg: NIST, 2015.</p>
+<p class="ref-item">[5] National Institute of Standards and Technology. FIPS PUB 198-1: The Keyed-Hash Message Authentication Code (HMAC)[S]. Gaithersburg: NIST, 2008.</p>
+<p class="ref-item">[6] Sandhu R S, Coyne E J, Feinstein H L, Youman C E. Role-Based Access Control Models[J]. IEEE Computer, 1996, 29(2): 38-47.</p>
+<p class="ref-item">[7] Jøsang A, Ismail R, Boyd C. A Survey of Trust and Reputation Systems for Online Service Provision[J]. Decision Support Systems, 2007, 43(2): 618-644.</p>
+<p class="ref-item">[8] 国家市场监督管理总局, 国家标准化管理委员会. GB/T 22239-2019 信息安全技术 网络安全等级保护基本要求[S]. 北京: 中国标准出版社, 2019.</p>
+
+<h1 id="section-8">附录 A　源文件清单与运行说明</h1>
+<p>本附录给出交付包的组织方式与复现步骤，便于教师直接核验"源码可在 PyCharm 直接运行"这一要求。工程目录 access_control_system/ 下各子目录用途为：certs/ 存放自签名证书与生成脚本；data/ 存放卡片库、RBAC 策略；logs/ 存放审计日志、测试报告、TLS 取证与三个脚本的真实 stdout；tests/ 存放测试与取证脚本；docs/ 存放报告素材（含本全文 HTML、图 3-1 PNG/SVG、选题论证单、截图清单）；screenshots/ 存放 4 张实测截图。</p>
+<table>
+  <caption>表 A-1　交付文件清单</caption>
+  <thead>
+    <tr><th>类别</th><th>文件</th><th>说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>源码</td><td>config.py、common.py、l1_perception.py、l2_transport.py、l3_analysis.py、l4_decision.py、main.py</td><td>7 个 Python 源文件，仅标准库</td></tr>
+    <tr><td>测试</td><td>tests/test_runner.py、tests/tls_probe.py、tests/gen_screenshots.py</td><td>8 用例断言、TLS 取证、截图生成</td></tr>
+    <tr><td>证书</td><td>certs/gen_certs.sh、ca.crt、server.crt / .key、client.crt / .key</td><td>可复现的自签名 CA 与双向证书</td></tr>
+    <tr><td>数据</td><td>data/cards.json、data/policies.json</td><td>卡片库与 RBAC 策略表</td></tr>
+    <tr><td>报告素材</td><td>docs/选题论证单与总体设计方案.md、docs/图3-1_网络拓扑图.png / .svg、docs/方案设计总览.html、docs/运行截图清单.md、docs/课程设计报告_全文.html</td><td>第 2、3 章素材与拓扑图、全文 HTML</td></tr>
+    <tr><td>实测截图</td><td>screenshots/图5-1～图5-4_*.png</td><td>4 张自带图号图题的运行截图</td></tr>
+    <tr><td>过程性文件</td><td>logs/access_log.jsonl、logs/test_report.json、logs/tls_probe.json、logs/stdout_*.txt</td><td>可逐行核对的原始证据</td></tr>
+  </tbody>
+</table>
+<p class="plain"><strong>运行步骤：</strong>用 PyCharm 打开 access_control_system/ 目录，确认解释器为 Python 3.8+，直接运行 main.py 观察五个场景的四层联动；运行 tests/test_runner.py 执行 8 个用例；运行 tests/tls_probe.py 做链路取证；如需重新生成截图，先串行把三个脚本的 stdout 重定向到 logs/stdout_*.txt，再运行 tests/gen_screenshots.py（此步需要本机 Chrome 或 Edge）。三个脚本共用 8883 端口，必须串行执行。</p>
+<pre class="code-block">python main.py                 &gt; logs/stdout_main.txt       2&gt;&amp;1
+python tests/test_runner.py   &gt; logs/stdout_tests.txt      2&gt;&amp;1
+python tests/tls_probe.py     &gt; logs/stdout_tls_probe.txt  2&gt;&amp;1
+python tests/gen_screenshots.py
+# （可选）重新生成证书
+bash certs/gen_certs.sh</pre>
+
+<h1 id="section-9">附录 B　数据字典、过程性文件与合规声明</h1>
+<p>表 B-1、表 B-2 给出演示数据，表 B-3 给出审计日志字段，表 B-4 给出过程性文件清单，便于复现与核对。</p>
+<table>
+  <caption>表 B-1　卡片库 data/cards.json</caption>
+  <thead>
+    <tr><th>UID</th><th>持卡人</th><th>角色</th><th>seed（演示值）</th><th>状态</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>A1B2C3D4E5F60001</td><td>张明</td><td>admin</td><td>0A1B2C3D</td><td>active</td></tr>
+    <tr><td>A1B2C3D4E5F60002</td><td>李红</td><td>teacher</td><td>1A2B3C4D</td><td>active</td></tr>
+    <tr><td>A1B2C3D4E5F60003</td><td>王强</td><td>student</td><td>2A3B4C5D</td><td>active</td></tr>
+    <tr><td>A1B2C3D4E5F60004</td><td>赵敏</td><td>visitor</td><td>3A4B5C6D</td><td>active</td></tr>
+    <tr><td>A1B2C3D4E5F60099</td><td>已注销员工</td><td>student</td><td>9A9B9C9D</td><td>revoked</td></tr>
+  </tbody>
+</table>
+<table>
+  <caption>表 B-2　RBAC 策略 data/policies.json（同表 4-3）</caption>
+  <thead>
+    <tr><th>角色</th><th>doors</th><th>allow_hours</th><th>min_trust</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>admin</td><td>D01, D02, D03</td><td>[0, 23]</td><td>0.30</td></tr>
+    <tr><td>teacher</td><td>D01, D02</td><td>[7, 22]</td><td>0.45</td></tr>
+    <tr><td>student</td><td>D01</td><td>[6, 23]</td><td>0.55</td></tr>
+    <tr><td>visitor</td><td>D01</td><td>[8, 18]</td><td>0.70</td></tr>
+  </tbody>
+</table>
+<table>
+  <caption>表 B-3　审计日志字段（logs/access_log.jsonl，每行一条 JSON）</caption>
+  <thead>
+    <tr><th>字段</th><th>类型</th><th>含义</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>ts</td><td>string</td><td>记录写入时间，格式 YYYY-MM-DD HH:MM:SS</td></tr>
+    <tr><td>uid / door_id</td><td>string</td><td>刷卡卡号与目标门编号</td></tr>
+    <tr><td>l1.auth_ok / method / present / nonce</td><td>bool / string / bool / string</td><td>L1 认证结论、机制、卡片在场性、nonce 前 12 位</td></tr>
+    <tr><td>l2.topic / qos / tls / mac</td><td>string / int / string / string</td><td>L2 主题、QoS、TLS 标记、MAC 前 16 位</td></tr>
+    <tr><td>l3</td><td>object</td><td>AnalysisResult 全部字段：digest、mac_valid、tampered、trust_before/after、risk_level</td></tr>
+    <tr><td>l4.decision / reason</td><td>string</td><td>OPEN 或 DENY，以及含四层依据的决策理由</td></tr>
+  </tbody>
+</table>
+<table>
+  <caption>表 B-4　过程性文件清单</caption>
+  <thead>
+    <tr><th>文件</th><th>说明</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>logs/access_log.jsonl</td><td>门禁审计日志，每次刷卡一行逐层证据</td></tr>
+    <tr><td>logs/test_report.json</td><td>8 用例自动化测试报告（total=8, passed=8, failed=0）</td></tr>
+    <tr><td>logs/tls_probe.json</td><td>TLS 版本/套件/mTLS 负向测试取证</td></tr>
+    <tr><td>logs/stdout_main.txt / stdout_tests.txt / stdout_tls_probe.txt</td><td>三个脚本的真实运行输出（截图数据源，可逐行核对）</td></tr>
+    <tr><td>certs/*.crt / *.key、certs/gen_certs.sh</td><td>自签名证书与可复现的生成脚本</td></tr>
+    <tr><td>docs/运行截图清单.md</td><td>图 5-1～5-4 的编号、对应用例与报告引用位置</td></tr>
+  </tbody>
+</table>
+<p><strong>合规声明：</strong>本人承诺本次课程设计的全部实验操作均在本机回环授权环境（127.0.0.1:8883）内完成，未对任何未授权网络、系统或网站实施扫描、嗅探、注入或其他攻击行为；报告及程序为本人独立完成，引用他人成果均已标注参考文献。自签名证书私钥仅用于课程演示，不用于生产环境。报告中的实测截图由程序真实 stdout 渲染而成，原始文本与审计日志均已留存，可逐行核对，未对数据做任何编造或估算。</p>
+
+<h1 id="section-10">附录 C　核心代码节选与索引</h1>
+<p>本附录给出关键实现的定位索引，便于在源码中快速检索。第 4 章已附四段代表性代码（L1 挑战-应答、L2 TLS 上下文、L3 完整性与信任更新、main.swipe() 联动流程），此处补充其余关键位置。</p>
+<table>
+  <caption>表 C-1　核心代码索引</caption>
+  <thead>
+    <tr><th>层</th><th>关键位置</th><th>作用</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>全局</td><td>common.py: CardEvent / L2Message / AnalysisResult / Decision</td><td>四层统一报文（表 3-2）</td></tr>
+    <tr><td>全局</td><td>config.py: TRUST_*、HMAC_SECRET、PORT、PERSIST_TRUST</td><td>安全参数集中管理（表 4-2）</td></tr>
+    <tr><td>L1</td><td>l1_perception.py: manchester_encode() / _is_replay() / _card_response()</td><td>编码、防重放、应答计算</td></tr>
+    <tr><td>L2</td><td>l2_transport.py: _tls_server_context() / _tls_client_context() / _recv_exact() / compute_mac() / build_message() / _get_cn()</td><td>mTLS、分帧、MAC、主题封装、CN 提取</td></tr>
+    <tr><td>L3</td><td>l3_analysis.py: TrustEngine.value() / update() / risk_level()；Analyzer.analyze()</td><td>动态信任与完整性校验</td></tr>
+    <tr><td>L4</td><td>l4_decision.py: AccessController.decide() 五道否决；load_policies()</td><td>RBAC 与多因素决策</td></tr>
+    <tr><td>联动</td><td>main.py: AccessSystem._server_handler() / swipe() / _append_log() / demo()</td><td>四层装配、联动入口、审计留痕</td></tr>
+    <tr><td>测试</td><td>tests/test_runner.py、tests/tls_probe.py、tests/gen_screenshots.py</td><td>8 用例、链路取证、截图生成</td></tr>
+  </tbody>
+</table>
+
+<h1 id="section-11">附录 D　图表索引</h1>
+<table>
+  <caption>表 D-1　图索引</caption>
+  <thead>
+    <tr><th>图号</th><th>图题</th><th>所在章节</th><th>数据来源</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>图 3-1</td><td>四层联动物联网安全门禁系统网络拓扑图</td><td>3.2</td><td>docs/图3-1_网络拓扑图.png（另有 .svg 矢量源文件）</td></tr>
+    <tr><td>图 5-1</td><td>主程序五个典型场景的四层联动运行结果</td><td>5.3</td><td>logs/stdout_main.txt（python main.py）</td></tr>
+    <tr><td>图 5-2</td><td>自动化测试用例执行结果（TC01～TC08 全部 PASS）</td><td>5.2</td><td>logs/stdout_tests.txt（python tests/test_runner.py）</td></tr>
+    <tr><td>图 5-3</td><td>TLS 1.3 双向认证取证结果</td><td>5.1</td><td>logs/stdout_tls_probe.txt、logs/tls_probe.json</td></tr>
+    <tr><td>图 5-4</td><td>审计日志中一次合法放行的 L1→L4 完整 JSON 证据</td><td>5.4</td><td>logs/access_log.jsonl 首条记录</td></tr>
+  </tbody>
+</table>
+<table>
+  <caption>表 D-2　表索引</caption>
+  <thead>
+    <tr><th>表号</th><th>表题</th><th>所在章节</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>表 1-1</td><td>传统门禁系统的四层威胁与后果</td><td>1.2</td></tr>
+    <tr><td>表 2-1</td><td>知识点—实现映射表</td><td>2.6</td></tr>
+    <tr><td>表 3-1</td><td>功能模块划分表（M1～M9）</td><td>3.3</td></tr>
+    <tr><td>表 3-2</td><td>层间统一数据结构</td><td>3.5</td></tr>
+    <tr><td>表 3-3</td><td>开发与运行环境清单</td><td>3.6</td></tr>
+    <tr><td>表 4-1</td><td>程序源文件清单</td><td>4.1</td></tr>
+    <tr><td>表 4-2</td><td>动态信任模型参数</td><td>4.4</td></tr>
+    <tr><td>表 4-3</td><td>L4 RBAC 策略表</td><td>4.5</td></tr>
+    <tr><td>表 5-1</td><td>测试环境与方法</td><td>5.1</td></tr>
+    <tr><td>表 5-2</td><td>测试用例与判定结果（TC01～TC08）</td><td>5.2</td></tr>
+    <tr><td>表 5-3</td><td>8 个用例的逐层判定证据</td><td>5.2</td></tr>
+    <tr><td>表 5-4</td><td>演示脚本 5 个场景的逐层输出</td><td>5.3</td></tr>
+    <tr><td>表 5-5</td><td>威胁—防御机制—验证用例对照表</td><td>5.5</td></tr>
+    <tr><td>表 A-1</td><td>交付文件清单</td><td>附录 A</td></tr>
+    <tr><td>表 B-1～B-4</td><td>卡片库、策略、审计日志字段、过程性文件</td><td>附录 B</td></tr>
+    <tr><td>表 C-1</td><td>核心代码索引</td><td>附录 C</td></tr>
+    <tr><td>表 D-1、D-2</td><td>图索引、表索引</td><td>附录 D</td></tr>
+  </tbody>
+</table>
+<p class="plain">说明：全文共插入 5 张编号图（图 3-1、图 5-1～图 5-4）与 18 张编号表，所有图均有图号、图题与图下说明，所有实测截图均与测试用例或取证脚本一一对应并可回溯至 logs/ 下的原始文本。</p>
+
+</section>
+</body>
+</html>

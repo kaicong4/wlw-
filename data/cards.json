@@ -1,0 +1,10 @@
+{
+  "_comment": "L1 卡片/人员数据库（演示数据）。role 供 L4 RBAC 使用；seed 为 L1 挑战-应答共享密钥的演示值。",
+  "cards": [
+    {"uid": "A1B2C3D4E5F60001", "owner": "张明", "role": "admin",   "seed": "0A1B2C3D", "status": "active"},
+    {"uid": "A1B2C3D4E5F60002", "owner": "李红", "role": "teacher", "seed": "1A2B3C4D", "status": "active"},
+    {"uid": "A1B2C3D4E5F60003", "owner": "王强", "role": "student", "seed": "2A3B4C5D", "status": "active"},
+    {"uid": "A1B2C3D4E5F60004", "owner": "赵敏", "role": "visitor", "seed": "3A4B5C6D", "status": "active"},
+    {"uid": "A1B2C3D4E5F60099", "owner": "已注销员工", "role": "student", "seed": "9A9B9C9D", "status": "revoked"}
+  ]
+}

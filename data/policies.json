@@ -1,0 +1,9 @@
+{
+  "_comment": "L4 应用决策层 RBAC 策略表。allow_hours 为允许进入的小时区间（闭区间），door_id 为受控门。",
+  "policies": [
+    {"role": "admin",   "doors": ["D01", "D02", "D03"], "allow_hours": [0, 23], "min_trust": 0.30},
+    {"role": "teacher", "doors": ["D01", "D02"],         "allow_hours": [7, 22], "min_trust": 0.45},
+    {"role": "student", "doors": ["D01"],                "allow_hours": [6, 23], "min_trust": 0.55},
+    {"role": "visitor", "doors": ["D01"],                "allow_hours": [8, 18], "min_trust": 0.70}
+  ]
+}

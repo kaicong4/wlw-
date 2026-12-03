@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>基于四层联动的物联网安全门禁系统设计与实现-第一组-2026年12月2日工作日志</title>
+<style>
+body { font-family: "SimSun", "宋体", serif; font-size: 11pt; line-height: 1.6;
+       color: #1A1A1A; max-width: 16cm; margin: 0 auto; }
+h1 { font-family: "SimHei", "黑体", sans-serif; font-size: 16pt; font-weight: 700;
+     text-align: center; text-indent: 0; margin: 0 0 6pt; }
+h2 { font-family: "SimHei", "黑体", sans-serif; font-size: 12.5pt; font-weight: 700;
+     text-align: left; text-indent: 0; margin: 13pt 0 6pt; }
+p { font-family: "SimSun", "宋体", serif; font-size: 10.5pt; text-indent: 0;
+    line-height: 1.6; margin: 4pt 0; }
+.sub { text-align: center; font-size: 9.5pt; margin: 0 0 12pt; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; }
+th { font-family: "SimHei", "黑体", sans-serif; font-size: 10pt; font-weight: 700;
+     border: 1px solid #000000; padding: 5px; text-align: center; text-indent: 0;
+     line-height: 1.45; }
+td { font-family: "SimSun", "宋体", serif; font-size: 10pt; color: #1A1A1A;
+     border: 1px solid #000000; padding: 5px; text-align: left; text-indent: 0;
+     line-height: 1.55; vertical-align: top; }
+td.lbl { width: 20%; }
+td.k { width: 16%; font-family: "SimHei", "黑体", sans-serif; }
+td.no { width: 8%; text-align: center; }
+td.who { width: 18%; }
+td.when { width: 20%; }
+p.cell { font-size: 10pt; line-height: 1.55; margin: 2pt 0; }
+.sign { margin-top: 14pt; }
+</style>
+</head>
+<body>
+<section role="body">
+<h1>《网络安全》课程设计　工作日志</h1>
+<p class="sub">合肥职业技术学院 · 信息工程与传媒学院　　25物联网工程本科班　　指导教师：梁胜</p>
+
+<table>
+  <tbody>
+    <tr><td class="k">组　　别</td><td>第    组（共  人）</td><td class="k">组 长</td><td></td></tr>
+    <tr><td class="k">组员姓名</td><td colspan="3"></td></tr>
+    <tr><td class="k">选题名称</td><td colspan="3">基于四层联动的物联网安全门禁系统设计与实现</td></tr>
+    <tr><td class="k">记录日期</td><td>2026 年 12 月 2 日</td><td class="k">记录人</td><td></td></tr>
+  </tbody>
+</table>
+
+<h2>一、今日工作内容记录</h2>
+<table>
+  <tbody>
+    <tr><td class="lbl">完成事项<br>（逐条写清：做了什么、做到什么程度）</td><td><p class="cell">八个用例全过了，两个放行六个拒绝，测试报告存在 logs 里。</p><p class="cell">TLS 版本，加密套件，客户端证书名都记下来了，没带证书的连不上。</p><p class="cell">运行输出原样存了三份文本，四张截图对应主程序，八用例，TLS 取证，审计日志。</p><p class="cell">顺手做了个网页控制台，四层结果一层一层亮，能点用例也能自己刷卡。</p><p class="cell">又用 PyQt5 做了桌面窗口，八个用例都过了，连续重放也能看出信任值往下掉。</p><p class="cell">后来换 PySide6 重做了一版，留白多字大，两张窗口截图放在 docs 里。</p></td></tr>
+    <tr><td class="lbl">遇到的问题<br>（卡在哪一步、报什么错）</td><td><p class="cell">截图第一版只截到一半，下面的图注没了，裁图也没装 Pillow。</p><p class="cell">离屏截出来的桌面图中文全没显示，是找不到字体。</p><p class="cell">两个界面库版本不一样，PyQt5 是 Qt5，PySide6 是 Qt6，写法要改。</p></td></tr>
+    <tr><td class="lbl">解决方式与收获<br>（怎么解决的、谁解决的）</td><td><p class="cell">窗口高度给足，截完再按内容裁掉底部空白，用 zlib 和 struct 自己解 PNG。</p><p class="cell">字体目录指到系统 Fonts，中文就出来了，两张图重新截过。</p><p class="cell">界面数据还是走原来那套四层刷卡，没另造一份，截图和日志能对上。</p></td></tr>
+  </tbody>
+</table>
+
+<h2>二、下一步工作计划</h2>
+<table>
+  <thead>
+    <tr><th class="no">序号</th><th>计划事项（下次课前要完成什么）</th><th class="who">负责人</th><th class="when">计划完成时间</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="no">1</td><td>报告写完整，第四章第五章还有附录</td><td class="who">组长</td><td class="when">12月3日</td></tr>
+    <tr><td class="no">2</td><td>截图插进 Word，对着六条要求过一遍</td><td class="who">组长和测试</td><td class="when">12月3日</td></tr>
+    <tr><td class="no">3</td><td>目录补到三级，前面几天的材料都收进报告</td><td class="who">全员</td><td class="when">12月3日</td></tr>
+  </tbody>
+</table>
+
+<h2>三、教师检查意见</h2>
+<p>　</p>
+<p class="sign">教师签字：________________　　日期：2026 年 ____ 月 ____ 日</p>
+</section>
+</body>
+</html>
