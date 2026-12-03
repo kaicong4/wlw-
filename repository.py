@@ -7,7 +7,7 @@ repository.py —— 统一数据访问层（远程 MySQL 优先 + 本地 SQLite
 四层核心通过本模块读数据，界面保存后立即作用于 L1 与 L4 的判定。
 
 设计要点：
-  1. 启动时连 YOUR_MYSQL_HOST:3306/wlw，自动建表，空库时用原有 cards.json /
+  1. 启动时连远程 MySQL（连接参数见 db_config.py），自动建表，空库时用原有 cards.json /
      policies.json 作为种子导入（保证 TC01~TC08 结果不变）；
   2. 远程库不可达时自动回退 data/wlw_local.db，功能等价，界面显式标注数据源；
   3. 内存缓存 + 写穿透，界面保存后立即生效，且不产生每次刷卡的远程往返；
