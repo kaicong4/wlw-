@@ -12,12 +12,16 @@ desktop_pyside6.py —— 四层联动门禁系统 · Apple 风格桌面控制�
     python desktop_pyside6.py                       # 打开桌面窗口
     python desktop_pyside6.py --list                # 列出 TC01~TC08，不启界面
     python desktop_pyside6.py --verify              # 无界面实跑 8 用例 + 信任联动链
-    python desktop_pyside6.py --pre TC02 --case TC01 --shot docs/放行态.png
-    Windows 离屏截图：
-        set QT_QPA_PLATFORM=offscreen:size=1600x1000
-        set QT_QPA_FONTDIR=C:/Windows/Fonts
+    python desktop_pyside6.py --zoom 1.25           # 以 125% 缩放启动
+    python desktop_pyside6.py --fullscreen          # 全屏启动
 
-依赖：pip install PySide6==6.12.1
+界面操作：
+    顶栏 − / 100% / + 调整整体缩放（0.8~1.6，改变倍数会重启一次进程并恢复现场）
+    「全屏」按钮或 F11 切换全屏，Esc 退出
+    Ctrl+滚轮、Ctrl++、Ctrl+-、Ctrl+0 同样可缩放
+
+依赖：pip install PySide6==6.12.1 pymysql==1.1.1
+      （pymysql 缺失或远程库不可达时，repository.py 自动回退本地 SQLite）
 """
 import argparse
 import json
@@ -32,10 +36,11 @@ if BASE_DIR not in sys.path:
 
 from PySide6.QtCore import (
     Qt, QTimer, QThread, Signal, Property, QPropertyAnimation,
-    QEasingCurve, QRectF, QPointF, QDate, qVersion,
+    QEasingCurve, QRectF, QPointF, QDate, QProcess, qVersion,
 )
 from PySide6.QtGui import (
     QFont, QColor, QPainter, QPen, QBrush, QLinearGradient, QPainterPath,
+    QShortcut, QKeySequence,
 )
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QDialog, QWidget, QLabel, QPushButton,
@@ -88,6 +93,11 @@ CASE_LABEL = {
 
 # 每层在极简卡片上只展示两个最有代表性的真实字段，完整报文在详情面板里
 KEY_FIELDS = [(0, 2), (0, 4), (1, 3), (1, 4)]
+
+# 缩放采用 Qt 原生高 DPI 因子 QT_SCALE_FACTOR：改变倍数时重启一次进程，
+# 字体、控件几何、门禁自绘图整体等比变化，布局与交互完全不受影响
+ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 0.8, 1.6, 0.1
+UI_STATE_FILE = os.path.join(BASE_DIR, "logs", "ui_state.json")
 
 APP_QSS = """
 QWidget {
@@ -1036,10 +1046,13 @@ class MainWindow(QMainWindow):
         self._auto_timer = QTimer(self)
         self._auto_timer.timeout.connect(self._auto_tick)
 
+        self._zoom = float(getattr(args, "zoom", 1.0) or 1.0)
+        self._is_fullscreen = False
+
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint, True)
         self.setWindowTitle("门禁 OS · 四层联动安全门禁系统")
         self.resize(1440, 1040)
-        self.setMinimumSize(1260, 960)
+        self.setMinimumSize(1180, 820)
         self.setStyleSheet(APP_QSS)
 
         central = QWidget()
@@ -1054,6 +1067,12 @@ class MainWindow(QMainWindow):
         self._fill_controls()
         self._reset_view()
         self._switch_page(0)
+        self._register_shortcuts()
+        self._restore_state()
+        self.zoom_label.setText("%d%%" % round(self._zoom * 100))
+
+        if getattr(args, "fullscreen", False):
+            QTimer.singleShot(120, self._toggle_fullscreen)
 
         if getattr(args, "page", "demo") == "manage":
             QTimer.singleShot(150, lambda: (self._switch_page(1),
@@ -1074,6 +1093,104 @@ class MainWindow(QMainWindow):
         if seq:
             self._queue = seq
             QTimer.singleShot(180, self._queue_tick)
+
+    # ------------------------------------------------------------ 缩放与全屏
+    def _apply_zoom(self, z):
+        """改变 Qt 高 DPI 缩放因子：保存现场后重启进程，整体等比放大或缩小。"""
+        z = max(ZOOM_MIN, min(ZOOM_MAX, round(float(z), 2)))
+        if abs(z - self._zoom) < 1e-6:
+            return
+        self._save_ui_state(z)
+        self._restart(z)
+
+    def _zoom_in(self):
+        self._apply_zoom(self._zoom + ZOOM_STEP)
+
+    def _zoom_out(self):
+        self._apply_zoom(self._zoom - ZOOM_STEP)
+
+    def _zoom_reset(self):
+        self._apply_zoom(1.0)
+
+    def _save_ui_state(self, z):
+        """重启前保存输入框、当前页与联动日志，重启后原样恢复。"""
+        try:
+            os.makedirs(os.path.dirname(UI_STATE_FILE), exist_ok=True)
+            with open(UI_STATE_FILE, "w", encoding="utf-8") as f:
+                json.dump({
+                    "zoom": z,
+                    "page": self.stack.currentIndex(),
+                    "uid": self.uid_input.text(),
+                    "door": self.door_input.text(),
+                    "log_rows": [list(r) for r in self._log_rows],
+                    "fullscreen": self._is_fullscreen,
+                }, f, ensure_ascii=False)
+        except Exception:
+            pass
+
+    def _restore_state(self):
+        if not getattr(self.args, "restore", False):
+            return
+        try:
+            with open(UI_STATE_FILE, "r", encoding="utf-8") as f:
+                st = json.load(f)
+            self._log_rows = [tuple(r) for r in st.get("log_rows", [])]
+            self.uid_input.setText(st.get("uid", ""))
+            self.door_input.setText(st.get("door", "D01"))
+            self._switch_page(int(st.get("page", 0)))
+            self._reset_view()
+            self._refresh_logs()
+            if st.get("fullscreen"):
+                QTimer.singleShot(150, self._toggle_fullscreen)
+        except Exception:
+            pass
+
+    def _restart(self, z):
+        """先释放 8883 端口与 TLS 资源，再拉起新进程并退出当前进程。"""
+        try:
+            self._auto_timer.stop()
+            for w in list(self._workers):
+                w.wait(1200)
+            if getattr(vd, "_system", None) is not None:
+                vd._system.close()
+        except Exception:
+            pass
+        script = os.path.abspath(__file__)
+        QProcess.startDetached(
+            sys.executable, [script, "--zoom", str(z), "--restore"])
+        QApplication.quit()
+
+    def _toggle_fullscreen(self):
+        if self._is_fullscreen:
+            self._is_fullscreen = False
+            self.showNormal()
+            self.full_btn.setText("全屏")
+        else:
+            self._is_fullscreen = True
+            self.showFullScreen()
+            self.full_btn.setText("还原")
+
+    def _exit_fullscreen(self):
+        if self._is_fullscreen:
+            self._toggle_fullscreen()
+
+    def _register_shortcuts(self):
+        QShortcut(QKeySequence("F11"), self, self._toggle_fullscreen)
+        QShortcut(QKeySequence("Esc"), self, self._exit_fullscreen)
+        QShortcut(QKeySequence("Ctrl++"), self, self._zoom_in)
+        QShortcut(QKeySequence("Ctrl+="), self, self._zoom_in)
+        QShortcut(QKeySequence("Ctrl+-"), self, self._zoom_out)
+        QShortcut(QKeySequence("Ctrl+0"), self, self._zoom_reset)
+
+    def wheelEvent(self, event):
+        # Ctrl + 滚轮缩放
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            dy = event.angleDelta().y()
+            if dy:
+                self._apply_zoom(self._zoom + (ZOOM_STEP if dy > 0 else -ZOOM_STEP))
+            event.accept()
+            return
+        super(MainWindow, self).wheelEvent(event)
 
     # ------------------------------------------------------------ 页面与数据源
     def _switch_page(self, idx):
@@ -1122,6 +1239,39 @@ class MainWindow(QMainWindow):
             b.clicked.connect(lambda checked=False, idx=i: self._switch_page(idx))
             lay.addWidget(b)
             self.nav_btns.append(b)
+
+        # 缩放与全屏：顶栏保持原生尺寸，只缩放下方内容区
+        lay.addSpacing(18)
+        zstyle = ("QPushButton{border:1px solid #d2d2d7;background:#ffffff;"
+                  "border-radius:13px;font-size:11px;color:%s;padding:0;}"
+                  "QPushButton:hover{border-color:%s;color:%s;}"
+                  % (INK, BLUE, BLUE))
+        self.zoom_out_btn = QPushButton("−")
+        self.zoom_out_btn.setFixedSize(26, 26)
+        self.zoom_out_btn.setStyleSheet(zstyle)
+        self.zoom_out_btn.setToolTip("缩小界面  Ctrl+- 或 Ctrl+滚轮下滚")
+        self.zoom_out_btn.clicked.connect(self._zoom_out)
+        lay.addWidget(self.zoom_out_btn)
+        self.zoom_label = QPushButton("100%")
+        self.zoom_label.setFixedSize(48, 26)
+        self.zoom_label.setStyleSheet(zstyle)
+        self.zoom_label.setToolTip("点击恢复 100%  Ctrl+0")
+        self.zoom_label.clicked.connect(self._zoom_reset)
+        lay.addWidget(self.zoom_label)
+        self.zoom_in_btn = QPushButton("+")
+        self.zoom_in_btn.setFixedSize(26, 26)
+        self.zoom_in_btn.setStyleSheet(zstyle)
+        self.zoom_in_btn.setToolTip("放大界面  Ctrl++ 或 Ctrl+滚轮上滚")
+        self.zoom_in_btn.clicked.connect(self._zoom_in)
+        lay.addWidget(self.zoom_in_btn)
+        lay.addSpacing(6)
+        self.full_btn = QPushButton("全屏")
+        self.full_btn.setFixedSize(46, 26)
+        self.full_btn.setStyleSheet(zstyle)
+        self.full_btn.setToolTip("全屏投屏  F11，退出 Esc")
+        self.full_btn.clicked.connect(self._toggle_fullscreen)
+        lay.addWidget(self.full_btn)
+
         lay.addStretch(1)
         self.db_label = label("", 10, QFont.Weight.Normal, INK2)
         lay.addWidget(self.db_label)
@@ -1673,7 +1823,18 @@ def main():
     ap.add_argument("--attack", default="none",
                     choices=["none", "replay", "tamper", "absent"],
                     help="手动输入刷卡：攻击方式，默认 none")
+    ap.add_argument("--zoom", type=float, default=1.0,
+                    help="初始界面缩放倍数，如 1.25（范围 0.8~1.6）")
+    ap.add_argument("--fullscreen", action="store_true",
+                    help="以全屏模式启动，F11 切换、Esc 退出")
+    ap.add_argument("--restore", action="store_true",
+                    help="内部使用：从缩放重启中恢复界面现场")
     args = ap.parse_args()
+    # QT_SCALE_FACTOR 必须在 QApplication 构造之前设置，Qt 会把整窗口
+    # （字体、几何、自绘图）按该因子等比缩放
+    args.zoom = max(ZOOM_MIN, min(ZOOM_MAX, float(args.zoom or 1.0)))
+    if args.zoom != 1.0:
+        os.environ["QT_SCALE_FACTOR"] = str(args.zoom)
 
     if args.list:
         return run_list()

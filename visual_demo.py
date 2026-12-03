@@ -1,33 +1,23 @@
 # -*- coding: utf-8 -*-
 """
-visual_demo.py —— 四层联动门禁系统「可视化控制台」后端
+visual_demo.py —— 桌面控制台的四层数据装配层
 《物联网信息安全技术》课程设计：基于四层联动的物联网安全门禁系统设计与实现
 
 作用：
-  把 L1→L2→L3→L4 的一次真实刷卡过程，用网页逐层展示出来，便于课堂演示与答辩投屏。
-  页面上所有字段都来自 main.AccessSystem.swipe() 的真实返回值，前端只做呈现，不造数据。
+  把 L1→L2→L3→L4 的一次真实刷卡过程，转换成桌面界面可直接渲染的数据结构。
+  desktop_pyside6.py 通过本模块调用 main.AccessSystem.swipe()，界面只做呈现，不造数据。
+  本模块是桌面主程序的运行时依赖，不是独立演示程序。
 
-设计约束（重要）：
-  1. 零第三方依赖，仅用 Python 标准库，PyCharm 直接运行；
-  2. 不修改 main.py / l1~l4 / config.py / data / tests 的任何逻辑；
-  3. 演示产生的刷卡记录写入 logs/visual_demo_log.jsonl，
-     不污染课程设计的过程性文件 logs/access_log.jsonl；
-  4. 服务只监听 127.0.0.1，TLS 链路仍走 127.0.0.1:8883 的真实 mTLS。
-
-运行:
-    python visual_demo.py                # 自动打开浏览器
-    python visual_demo.py --port 8081    # 指定网页端口
-    python visual_demo.py --no-browser   # 不自动打开（供脚本/截图调用）
+设计约束：
+  1. 仅用 Python 标准库 + 项目内模块；
+  2. 演示刷卡记录写入 logs/visual_demo_log.jsonl，不污染课程审计日志；
+  3. L2 链路仍走 127.0.0.1:8883 的真实 mTLS 双向认证。
 """
-import argparse
 import json
 import os
 import sys
 import threading
 import time
-import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
@@ -44,31 +34,25 @@ import l1_perception as L1
 import l3_analysis as L3
 import l4_decision as L4
 
-WEB_DIR = os.path.join(BASE_DIR, "web")
-INDEX_HTML = os.path.join(WEB_DIR, "index.html")
-
-# 场景直接复用自动化测试用例表，保证网页与报告表 5-2 的 TC01~TC08 一一对应
-try:
-    from tests.test_runner import CASES as _CASES
-except Exception:                                    # 兜底：与 test_runner.py 完全一致
-    _CASES = [
-        ("TC01", "合法学生 + 授权门 D01 + 正常时段",
-         dict(uid="A1B2C3D4E5F60003", door_id="D01"), "OPEN"),
-        ("TC02", "管理员 + 授权门 D02",
-         dict(uid="A1B2C3D4E5F60001", door_id="D02"), "OPEN"),
-        ("TC03", "学生越权访问 D03（RBAC 拒绝）",
-         dict(uid="A1B2C3D4E5F60003", door_id="D03"), "DENY"),
-        ("TC04", "重放攻击：复用旧 nonce",
-         dict(uid="A1B2C3D4E5F60003", door_id="D01", replay=True), "DENY"),
-        ("TC05", "中间人篡改载荷：MAC 校验失败",
-         dict(uid="A1B2C3D4E5F60002", door_id="D01", tamper=True), "DENY"),
-        ("TC06", "已注销卡片",
-         dict(uid="A1B2C3D4E5F60099", door_id="D01"), "DENY"),
-        ("TC07", "不存在/伪造卡号",
-         dict(uid="FFFFFFFFFFFFFFFF", door_id="D01"), "DENY"),
-        ("TC08", "卡片未靠近（present=False）",
-         dict(uid="A1B2C3D4E5F60003", door_id="D01", present=False), "DENY"),
-    ]
+# 场景表：TC01~TC08，与课程设计测试用例一一对应
+_CASES = [
+    ("TC01", "合法学生 + 授权门 D01 + 正常时段",
+     dict(uid="A1B2C3D4E5F60003", door_id="D01"), "OPEN"),
+    ("TC02", "管理员 + 授权门 D02",
+     dict(uid="A1B2C3D4E5F60001", door_id="D02"), "OPEN"),
+    ("TC03", "学生越权访问 D03（RBAC 拒绝）",
+     dict(uid="A1B2C3D4E5F60003", door_id="D03"), "DENY"),
+    ("TC04", "重放攻击：复用旧 nonce",
+     dict(uid="A1B2C3D4E5F60003", door_id="D01", replay=True), "DENY"),
+    ("TC05", "中间人篡改载荷：MAC 校验失败",
+     dict(uid="A1B2C3D4E5F60002", door_id="D01", tamper=True), "DENY"),
+    ("TC06", "已注销卡片",
+     dict(uid="A1B2C3D4E5F60099", door_id="D01"), "DENY"),
+    ("TC07", "不存在/伪造卡号",
+     dict(uid="FFFFFFFFFFFFFFFF", door_id="D01"), "DENY"),
+    ("TC08", "卡片未靠近（present=False）",
+     dict(uid="A1B2C3D4E5F60003", door_id="D01", present=False), "DENY"),
+]
 
 _GROUP = {
     "TC01": "正常通行", "TC02": "正常通行",
@@ -83,7 +67,7 @@ _lock = threading.Lock()      # 串行化刷卡，保证信任状态与审计日
 _seq = 0
 
 
-# ---------------------------------------------------------------- 数据组装
+# ---------------------------------------------------------------- 元数据
 
 def _cards_meta():
     """卡库元数据（不暴露 seed 密钥）。"""
@@ -96,8 +80,8 @@ def _policies_meta():
 
 
 def _tls_meta():
-    """从真实取证文件读取协商结果，读不到则回退到代码中的确定值。"""
-    info = {"version": "TLS 1.2+", "cipher": "由 ssl 标准库协商",
+    """TLS 协商结果：默认用课程实测值，若存在取证文件则以其为准。"""
+    info = {"version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384",
             "mode": "mTLS 双向认证", "client_cn": "door-terminal-01",
             "host": config.HOST, "port": config.PORT}
     p = os.path.join(config.LOG_DIR, "tls_probe.json")
@@ -130,14 +114,15 @@ def _blocking_layer(reason, decision):
         return "L4"
     for key, layer in (("L3检测到", "L3"), ("L2双向", "L2"), ("L2 TLS", "L2"),
                        ("L1认证", "L1"), ("L4授权", "L4"),
-                       ("卡片已注销", "L4"), ("L3信任值", "L3")):
+                       ("卡片已注销", "L4"), ("L3信任值", "L3"),
+                       ("有效期", "L4")):
         if key in reason:
             return layer
     return "L4"
 
 
 def _build_view(rec, elapsed_ms, seq, label):
-    """把一次真实刷卡的 record 转成前端可直接渲染的结构。"""
+    """把一次真实刷卡的 record 转成界面可直接渲染的结构。"""
     l1, l2, l3, l4 = rec["l1"], rec["l2"], rec["l3"], rec["l4"]
     owner, role = _holder(rec["uid"])
     reason = l4.get("reason") or ""
@@ -161,7 +146,7 @@ def _build_view(rec, elapsed_ms, seq, label):
             "state": "pass" if l1["auth_ok"] else "block",
             "badge": "认证通过" if l1["auth_ok"] else "认证失败",
             "fields": [
-                ["卡片 UID", rec["uid"]], ["持卡人", f"{owner}（{role}）"],
+                ["卡片 UID", rec["uid"]], ["持卡人", "%s（%s）" % (owner, role)],
                 ["挑战 nonce", str(l1["nonce"]) + "…"],
                 ["卡片在场", "是" if l1["present"] else "否"],
                 ["认证机制", "HMAC-SHA256 挑战应答"],
@@ -188,7 +173,7 @@ def _build_view(rec, elapsed_ms, seq, label):
                 ["SHA-256 摘要", str(l3.get("digest", "")) + "…"],
                 ["HMAC 校验", "通过" if l3.get("mac_valid") else "失败"],
                 ["篡改标记", "是" if l3.get("tampered") else "否"],
-                ["信任值", f"{trust_before} → {trust_after}"],
+                ["信任值", "%s → %s" % (trust_before, trust_after)],
                 ["风险等级", l3.get("risk_level", "-")],
             ],
             "raw": l3,
@@ -223,14 +208,14 @@ def _build_view(rec, elapsed_ms, seq, label):
 # ---------------------------------------------------------------- 业务入口
 
 def init_system():
+    """启动真实 L2 TLS 服务端并装配 L1/L3/L4。"""
     global _system
     os.makedirs(config.LOG_DIR, exist_ok=True)
-    # 启动真实的 L2 TLS 服务端 + 装配 L1/L3/L4
     _system = core.AccessSystem()
 
 
 def resolve_kwargs(body):
-    """把前端请求转成 AccessSystem.swipe() 的真实参数。"""
+    """把界面请求转成 AccessSystem.swipe() 的真实参数。"""
     cid = body.get("case_id")
     if cid:
         for c in CASES:
@@ -266,140 +251,15 @@ def run_swipe(body):
 
 
 def reset_session():
-    """重置会话：重建 L1 读卡器与 L3 信任引擎，不重启 TLS 服务，稳定且不影响端口。"""
+    """重置会话：重建 L1 读卡器与 L3 信任引擎，不重启 TLS 服务。"""
     global _seq
     with _lock:
         _system.reader = L1.RFIDReader()
         _system.analyzer = L3.Analyzer()
         _seq = 0
-        # 演示日志一并清空，页面从干净状态重新开始（不触碰 access_log.jsonl）
         try:
             with open(DEMO_LOG, "w", encoding="utf-8"):
                 pass
         except OSError:
             pass
     return {"ok": True, "seq": 0}
-
-
-def recent_logs(limit=12):
-    if not os.path.exists(DEMO_LOG):
-        return []
-    with open(DEMO_LOG, "r", encoding="utf-8") as f:
-        lines = f.read().splitlines()
-    out = []
-    for line in lines[-limit:]:
-        try:
-            d = json.loads(line)
-            out.append({
-                "ts": d.get("ts", ""), "uid": d.get("uid", ""),
-                "door_id": d.get("door_id", ""),
-                "decision": (d.get("l4") or {}).get("decision", ""),
-                "trust": (d.get("l3") or {}).get("trust_after"),
-                "reason": (d.get("l4") or {}).get("reason", ""),
-            })
-        except ValueError:
-            continue
-    return out
-
-
-# ---------------------------------------------------------------- HTTP 服务
-
-class Handler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
-
-    def _send(self, code, body, ctype="application/json; charset=utf-8"):
-        data = body if isinstance(body, bytes) else body.encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(data)
-
-    def _json(self, obj, code=200):
-        self._send(code, json.dumps(obj, ensure_ascii=False))
-
-    def do_GET(self):
-        path = urlparse(self.path).path
-        if path in ("/", "/index.html"):
-            try:
-                with open(INDEX_HTML, "rb") as f:
-                    self._send(200, f.read(), "text/html; charset=utf-8")
-            except OSError:
-                self._send(404, "index.html not found", "text/plain; charset=utf-8")
-        elif path == "/api/meta":
-            self._json({
-                "title": "基于四层联动的物联网安全门禁系统",
-                "tls": _tls_meta(),
-                "cards": _cards_meta(),
-                "policies": _policies_meta(),
-                "doors": sorted({d for p in _policies_meta() for d in p["doors"]}),
-                "cases": CASES,
-                "seq": _seq,
-                "trust_threshold": config.TRUST_THRESHOLD,
-                "demo_log": os.path.basename(DEMO_LOG),
-            })
-        elif path == "/api/logs":
-            self._json({"logs": recent_logs()})
-        elif path == "/api/health":
-            self._json({"ok": True, "seq": _seq})
-        else:
-            self._json({"error": "not found"}, 404)
-
-    def do_POST(self):
-        path = urlparse(self.path).path
-        try:
-            n = int(self.headers.get("Content-Length", 0))
-            body = json.loads(self.rfile.read(n) or b"{}")
-        except (ValueError, TypeError):
-            self._json({"error": "请求体不是合法 JSON"}, 400)
-            return
-        try:
-            if path == "/api/swipe":
-                self._json(run_swipe(body))
-            elif path == "/api/reset":
-                self._json(reset_session())
-            else:
-                self._json({"error": "not found"}, 404)
-        except Exception as e:                       # 把真实异常回给前端，便于排查
-            self._json({"error": "%s: %s" % (type(e).__name__, e)}, 500)
-
-    def log_message(self, *args):
-        pass                                        # 静默，控制台只留启动信息
-
-
-class Server(ThreadingHTTPServer):
-    daemon_threads = True
-    allow_reuse_address = True
-
-
-def main():
-    ap = argparse.ArgumentParser(description="四层联动门禁系统可视化控制台")
-    ap.add_argument("--port", type=int, default=8080, help="网页端口，默认 8080")
-    ap.add_argument("--no-browser", action="store_true", help="不自动打开浏览器")
-    args = ap.parse_args()
-
-    print("=" * 62)
-    print("  四层联动门禁系统 · 可视化控制台")
-    print("=" * 62)
-    init_system()
-    print("  L2 TLS 服务端已就绪  : %s:%d (mTLS 双向认证)" % (config.HOST, config.PORT))
-    print("  演示日志（独立文件） : %s" % DEMO_LOG)
-    url = "http://127.0.0.1:%d/" % args.port
-    srv = Server(("127.0.0.1", args.port), Handler)
-    print("  可视化页面           : %s" % url)
-    print("  场景用例             : %d 个（与 tests/test_runner.py 一致）" % len(CASES))
-    print("  按 Ctrl+C 结束\n")
-    if not args.no_browser:
-        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
-    try:
-        srv.serve_forever()
-    except KeyboardInterrupt:
-        print("\n正在关闭…")
-    finally:
-        srv.shutdown()
-        _system.close()
-
-
-if __name__ == "__main__":
-    main()
